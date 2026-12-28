@@ -11,6 +11,10 @@ VoxTower 是独立的语音聊天软件，支持常驻服务器和临时房。�
 | [Android 通用 APK](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android.apk) | 在手机上打开 APK，按系统提示安装。测试版沿用旧版的本地调试签名证书。遇到签名冲突时请先联系发布者，避免卸载丢失数据。 |
 | 网页端 | 访问所加入的 VoxTower 站点即可。 |
 
+## WSRYHC 公益临时房
+
+Windows 房主从 GitHub [下载独立的 WSRYHC.voxpass](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/WSRYHC.voxpass)，选择「临时开房 → 公网开房 → WSRYHC 公益站」并导入。公益站为 https://voice.wsryhc.top ，需服务端已升级。访客只需房主提供的邀请链接。公益凭据仅用于创建临时房，不能作为常驻服密码或管理员密钥。
+
 ## 更新
 
 只需下载一个 APK。不确定选哪个时可用通用包。V28 更新到 V29 会下载通用包，V29 起后续更新会自动匹配当前运行架构。
