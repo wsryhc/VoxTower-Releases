@@ -53,6 +53,7 @@ install -m 0644 "$unit" /etc/systemd/system/voxtower.service
 systemctl daemon-reload
 systemctl enable voxtower.service
 systemctl restart voxtower.service
+echo "Boot: $(systemctl is-enabled voxtower.service)"
 sleep 1
 systemctl is-active --quiet voxtower.service || { echo 'Check journalctl -u voxtower.service -n 30' >&2; exit 1; }
 if [[ $mode == temporary ]]; then

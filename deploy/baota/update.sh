@@ -4,12 +4,25 @@ set -euo pipefail
 cd -- "$(dirname -- "$0")"
 root=/opt/voxtower
 service=voxtower.service
+show_status() {
+    local enabled state
+    enabled=$(systemctl is-enabled "$service" 2>/dev/null || true)
+    state=$(systemctl is-active "$service" 2>/dev/null || true)
+    printf 'VoxTower: boot=%s, current=%s\n' "${enabled:-unknown}" "${state:-unknown}"
+    if [[ $enabled != enabled ]]; then
+        echo "Automatic startup not confirmed. To enable it: sudo systemctl enable --now $service"
+    fi
+}
+if [[ ${1:-} == --status ]]; then
+    show_status
+    exit
+fi
 assets=(voxtower-core web/voxtower.js web/index.html)
 for file in "${assets[@]}"; do
     [[ -s $file && -f $file && ! -L $file ]] || { echo "Missing package file: $file" >&2; exit 2; }
 done
 if [[ ${1:-} == --check-package ]]; then
-    grep -q 'Web V31' web/index.html
+    grep -q 'Web V32' web/index.html
     grep -q 'voxtower.js?v=' web/index.html
     echo "Package layout OK"
     exit
@@ -33,7 +46,7 @@ changed=()
 for file in "${assets[@]}"; do
     if [[ ! -e $root/$file ]] || ! cmp -s "$file" "$root/$file"; then changed+=("$file"); fi
 done
-if (( ${#changed[@]} == 0 )); then echo 'Already up to date.'; exit; fi
+if (( ${#changed[@]} == 0 )); then echo 'Already up to date.'; show_status; exit; fi
 restart=0
 if [[ ${changed[0]} == voxtower-core ]]; then restart=1; fi
 umask 077
@@ -64,9 +77,10 @@ for file in "${changed[@]}"; do publish . "$file"; done
 if ((restart)); then systemctl restart "$service"; fi
 for attempt in {1..12}; do
     sleep 1
-    if healthy && curl -fsS --max-time 3 http://127.0.0.1:18987/ | grep -F 'Web V31' >/dev/null; then
+    if healthy && curl -fsS --max-time 3 http://127.0.0.1:18987/ | grep -F 'Web V32' >/dev/null; then
         trap - EXIT
-        echo "VoxTower V31 ready. Service restart: $restart"
+        echo "VoxTower V32 ready. Service restart: $restart"
+        show_status
         exit 0
     fi
 done

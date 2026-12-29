@@ -118,6 +118,52 @@ func TestLANCannotCreate(t *testing.T) {
 	}
 }
 
+func TestFiveSeatMesh(t *testing.T) {
+	_, dial := start(t)
+	host := dial("")
+	host.send(command{Type: "create", Name: "Host"})
+	created := host.want("created")
+	if created.Capacity != 5 {
+		t.Fatal("host capacity")
+	}
+	members := []client{host}
+	for _, name := range []string{"A", "B", "C", "D"} {
+		c := dial("https://voice.example")
+		c.send(command{Type: "join", Name: name, Invite: created.Invite})
+		id := c.want("waiting").ID
+		if host.want("request").ID != id {
+			t.Fatal("wrong request")
+		}
+		host.send(command{Type: "accept", To: id})
+		if c.want("joined").Capacity != 5 {
+			t.Fatal("guest capacity")
+		}
+		for _, peer := range members {
+			if peer.want("offerTo").ID != id {
+				t.Fatal("missing pair")
+			}
+			c.want("peer")
+		}
+		members = append(members, c)
+	}
+	preview := dial("")
+	preview.send(command{Type: "preview", Invite: created.Invite})
+	if r := preview.want("preview"); r.Capacity != 5 || r.Occupied != 5 {
+		t.Fatal("full preview")
+	}
+	extra := dial("")
+	extra.send(command{Type: "join", Name: "Six", Invite: created.Invite})
+	if r := extra.want("error"); r.Code != "full" || r.Capacity != 5 {
+		t.Fatal("sixth seat")
+	}
+	members[4].send(command{Type: "leave"})
+	host.want("left")
+	next := dial("")
+	next.send(command{Type: "join", Name: "Next", Invite: created.Invite})
+	next.want("waiting")
+	host.want("request")
+}
+
 func TestAdmission(t *testing.T) {
 	h, dial := start(t)
 	dial("https://wrong.example")
@@ -154,7 +200,7 @@ func TestAdmission(t *testing.T) {
 	if c.want("error").Code != "rejected" {
 		t.Fatal("missing rejection")
 	}
-	for _, n := range []string{"D", "E", "F"} {
+	for _, n := range []string{"D", "E", "F", "Fifth"} {
 		join(n, renewed.Invite).want("waiting")
 		a.want("request")
 	}

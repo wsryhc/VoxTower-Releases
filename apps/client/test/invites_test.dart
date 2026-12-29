@@ -133,23 +133,36 @@ void main() {
                 jsonEncode({
                   'type': 'preview',
                   'occupied': 1,
-                  'capacity': 4,
+                  'capacity': messages.length == 1 ? 4 : 5,
                   'name': 'Owner',
                   'remaining': 480000,
                 }),
               );
             case 'join':
-              ws.add(jsonEncode({'type': 'joined', 'resume': 'x' * 32}));
+              ws.add(
+                jsonEncode({
+                  'type': 'joined',
+                  'capacity': 5,
+                  'resume': 'x' * 32,
+                }),
+              );
               ws.close(4001, 'network test');
             case 'resume':
-              ws.add(jsonEncode({'type': 'resumed', 'resume': 'y' * 32}));
+              ws.add(
+                jsonEncode({
+                  'type': 'resumed',
+                  'capacity': 5,
+                  'resume': 'y' * 32,
+                }),
+              );
             case 'leave':
               done.complete();
               ws.close();
           }
         });
       });
-      expect(await previewInvitation(invite), contains('Owner'));
+      expect(await previewInvitation(invite), contains('1 / 4'));
+      expect(await previewInvitation(invite), contains('1 / 5'));
       final session = Session(uri, 'Tester', guestKey: invite.key);
       addTearDown(session.dispose);
       var lost = false;
@@ -161,11 +174,13 @@ void main() {
       await done.future.timeout(const Duration(seconds: 6));
       expect(messages.map((m) => m['type']), [
         'preview',
+        'preview',
         'join',
         'resume',
         'leave',
       ]);
-      expect(messages[2], {'type': 'resume', 'resume': 'x' * 32});
+      expect(session.roomCapacity, 5);
+      expect(messages[3], {'type': 'resume', 'resume': 'x' * 32});
       expect(session.muted, isTrue);
     },
   );

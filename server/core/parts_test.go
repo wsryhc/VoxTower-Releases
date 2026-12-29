@@ -94,8 +94,14 @@ func TestStationParts(t *testing.T) {
 		}
 	}
 	check(instruction{Type: "text", Channel: "组队"}, true)
+	originalChannel := c.Channel
 	c.Channel = p.text
 	check(c, false)
+	// Expired completed uploads must also release their storage quota.
+	s.db.History[originalChannel][0].Expires = time.Now().Add(-time.Minute).Unix()
+	if s.sweep() != 0 {
+		t.Fatal("expired attachment still uses storage")
+	}
 }
 func TestMediaSnapshot(t *testing.T) {
 	conn := &trafficConn{}

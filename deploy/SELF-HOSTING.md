@@ -1,4 +1,4 @@
-# VoxTower V31 自建指南
+# VoxTower V32 自建指南
 
 [Linux x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) · [Windows Server x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip) · [客户端](https://github.com/wsryhc/VoxTower-Releases/releases/latest)
 
@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | Windows 房主临时开房，把邀请发给朋友 | Temporary 协调站 | TCP 443、UDP 3478 |
 | 固定地址、频道、账号、权限、消息及语音分发，也可开临时房 | Station 常驻服 | TCP 443、UDP 3478、UDP 18988 |
+
+临时房最多 5 人（含房主），待审批和短时重连保留位计入上限。V32 客户端可连接旧四人站。公网五人房需要升级协调站核心，本机及局域网模式需要升级房主的 Windows 客户端和随附核心。常驻服上限仍为 20 人。
 
 临时协调站负责网页、邀请、连接协商和 STUN。语音、聊天和文件在成员间直连，成员可能互相看到网络地址。建立连接后还有心跳和重连流量。这里不提供 TURN 音频中继，严格 NAT 或封锁 UDP 的网络可能无法直连。常驻频道由服务器转发语音，上传带宽消耗会随发言人数和听众增加。需要两种功能时只装 Station。
 
@@ -28,9 +30,9 @@
 需要 systemd、bash、unzip、curl 和可用的 sudo 权限。用宝塔文件管理上传 ZIP 到个人主目录，或在服务器终端下载。以下使用新的空目录，已上传可跳过 curl。
 
 ```bash
-mkdir -p ~/voxtower-v31
-cd ~/voxtower-v31
-curl -fL https://github.com/wsryhc/VoxTower-Releases/releases/download/v31/VoxTower-Baota-linux-amd64.zip -o server.zip
+mkdir -p ~/voxtower-v32
+cd ~/voxtower-v32
+curl -fL https://github.com/wsryhc/VoxTower-Releases/releases/download/v32/VoxTower-Baota-linux-amd64.zip -o server.zip
 unzip server.zip
 ```
 
@@ -60,6 +62,21 @@ sudo cat /var/lib/voxtower/admin.key
 普通用户只需要 HTTPS 地址、昵称和进入密码。站长先注册并登录自己的账号，再在权限管理中验证管理员密钥，今后使用该账号管理。管理面板可修改进入密码和私人开房密钥，修改后同步更新本地收藏。启用新私人密钥后它优先于原 host.key，保留原文件以供启动。临时房的开法见 A。
 
 如需更换 UDP 端口，首次安装时可在域名后加 STUN 端口，常驻服还可再加媒体端口，例如 `--station voice.example.com 3479 18989`。已安装可编辑 `/etc/voxtower/node.env` 的 VOX_STUN_PORT 和 VOX_MEDIA_PORT。常驻服默认从域名解析媒体 IPv4，如内网解析与外网不同，设置 VOX_MEDIA_IP 为实际公网 IPv4。修改后同步调整防火墙，执行 `sudo systemctl restart voxtower.service`。
+
+### 重启后会自动启动吗？
+
+Linux 标准安装会执行 `systemctl enable voxtower.service`。无论安装的是临时协调站还是常驻服，系统重启时都会尝试启动同名服务。常驻频道和账号从磁盘恢复，正在进行的通话会断开，临时房需要重开。通过终端直接运行核心不会自动注册开机启动。
+
+在服务器上执行以下两条命令，依次查看开机自启和当前状态。
+
+```bash
+systemctl is-enabled voxtower.service
+systemctl is-active voxtower.service
+```
+
+持久自启且当前正在运行时，应分别显示 `enabled` 和 `active`。V32 包的解压目录也可执行 `bash update.sh --status` 查看。普通升级沿用现有设置，不会强行开启已手动关闭的自启。
+
+若显示 `disabled`，希望启用自启并立即启动时运行 `sudo systemctl enable --now voxtower.service`。若显示 `not-found`，请核对安装方式和服务名。启动失败时查看 `sudo journalctl -u voxtower.service -b -n 50 --no-pager`。若本机健康检查正常而域名打不开，另查宝塔 Nginx 是否随系统启动。
 
 ## 3. Windows Server x64
 
@@ -101,7 +118,7 @@ include C:/VoxTower/nginx.conf;
 
 在宝塔测试配置、保存并重载 Nginx。独立 Linux Nginx 可用 `sudo nginx -t && sudo nginx -s reload`。Windows 在 Nginx 安装目录先运行 `.\nginx.exe -t`，成功后执行 `.\nginx.exe -s reload`。
 
-- 在服务机访问 `http://127.0.0.1:18987/healthz`，再用手机流量访问 `https://voice.example.com/healthz`，都应返回 ok。打开域名首页检查 Web V31。
+- 在服务机访问 `http://127.0.0.1:18987/healthz`，再用手机流量访问 `https://voice.example.com/healthz`，都应返回 ok。打开域名首页检查 Web V32。
 - 临时站用 Windows 在公网开房，用手机流量打开邀请，双方批准、互发文字并检查双向语音。纯临时站不能常驻登录。
 - 常驻服用两台设备加入同一频道，相互说话。退出重进后确认频道、账号和消息保留。
 - 502 先查本机健康检查和进程。网页能开却连不上时，核对域名与 HTTPS、[WebSocket 升级头](https://nginx.org/en/docs/http/websocket.html)以及 /v1/events 和 /v1/station 的转发。片段已用 X-Real-IP 覆盖外部传入值。若前置代理，需先按可信代理地址段恢复访客 IP。

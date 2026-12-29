@@ -596,7 +596,7 @@ class WebRoom {
     }
     final peers = s.peers.values;
     el('count').textContent =
-        '${s.publicRoom ? (s.hasStun ? "公网 · STUN" : "公网") : "房间成员"}  ·  ${peers.length + 1} / 4';
+        '${s.publicRoom ? (s.hasStun ? "公网 · STUN" : "公网") : "房间成员"}  ·  ${peers.length + 1} / ${s.roomCapacity}';
     el('summary').textContent =
         '直连 ${peers.where((p) => p.connected).length} / ${peers.length}';
     final members = el('members')..textContent = '';

@@ -11,6 +11,8 @@ VoxTower 是独立的语音聊天软件，支持常驻服务器和临时房。�
 | [Android 通用 APK](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android.apk) | 在手机上打开 APK，按系统提示安装。测试版沿用旧版的本地调试签名证书。遇到签名冲突时请先联系发布者，避免卸载丢失数据。 |
 | 网页端 | 访问所加入的 VoxTower 站点即可。 |
 
+临时房最多 5 人（含房主），公网房间以协调站容量为准。要使用五人房请更新到 V32 客户端和核心。旧四人站仍可加入。
+
 ## 自建服务
 
 [自建指南](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/SELF-HOSTING.md) · [Linux x64](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) · [Windows Server x64](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip)

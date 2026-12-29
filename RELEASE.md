@@ -10,21 +10,23 @@
 
 [VoxTower-Releases](https://github.com/wsryhc/VoxTower-Releases) 同时托管源码和发布包。首页通过正常 Git 提交维护。使用已登录的 Git Credential Manager，或在受保护的发布环境中提供 GH_TOKEN。不要把凭据写入命令或提交到仓库。Android 当前使用本机调试证书签署 Release 构建，请加密备份该证书和密钥，覆盖安装依赖相同证书。
 
-新版本必须递增 pubspec.yaml 与 verified.dart 的版本，核对网页、构建脚本、部署脚本和界面标识，并更新 scripts/release-notes.md。以下以已发布的 V31 为例。在项目根目录执行前先替换版本号。
+新版本必须递增 pubspec.yaml 与 verified.dart 的版本，核对网页、构建脚本、部署脚本和界面标识，并更新 scripts/release-notes.md。以下以 V32 为例。在项目根目录执行前先替换版本号。
 
 ```powershell
 .\scripts\Build-Local.ps1 -Android -SideBySide
 .\scripts\Build-Public.ps1
-node scripts/publish.cjs release 31 dist/github-v31
+node scripts/publish.cjs release 32 dist/github-v32
 $env:DART_EXE = 'C:\flutter\bin\cache\dart-sdk\bin\dart.exe'
-node scripts/check-releases.cjs dist/github-v31
-node scripts/github-release.cjs draft 31
-# 确认仓库、发布说明与十项附件后执行
-node scripts/github-release.cjs publish 31
+node scripts/check-releases.cjs dist/github-v32
+node scripts/github-release.cjs draft 32
+# 确认仓库、发布说明与十二项附件（含插件教程和示例 ZIP）后执行
+node scripts/github-release.cjs publish 32
 node scripts/check-releases.cjs
 ```
 
-上传前脚本验证八个文件的签名清单。发布前再次比对 GitHub 资产的大小与 SHA-256。首次安装从公开发布页手动下载。V28 起客户端使用最新稳定版的签名清单，按签名中的版本号下载对应安装包。GitHub 不可达时不会向语音服务器请求文件。网页随站点更新。服务端和指南也在清单内，应用只请求适合自己的客户端。
+先将通过检查的源码提交并推送到公开 main 分支。V32 起发布脚本将该提交绑定到版本标签，准备草稿前须确认远程提交与本地一致。
+
+上传前脚本验证十个文件的签名清单。发布前再次比对 GitHub 资产的大小与 SHA-256。首次安装从公开发布页手动下载。V28 起客户端使用最新稳定版的签名清单，按签名中的版本号下载对应安装包。GitHub 不可达时不会向语音服务器请求文件。网页随站点更新。服务端和指南也在清单内，应用只请求适合自己的客户端。
 
 ## Android 单独构建
 

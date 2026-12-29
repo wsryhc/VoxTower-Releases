@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/vox_background" />
+    <foreground android:drawable="@drawable/vox_mark" />
+    <monochrome android:drawable="@drawable/vox_mark" />
+</adaptive-icon>

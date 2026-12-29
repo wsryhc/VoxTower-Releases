@@ -1024,11 +1024,11 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
         if (s.station != null)
           ChannelPanel(s.station!, (m) => stationMember(m, compact: true))
         else
-          const ListTile(
+          ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.spatial_audio_off, color: mint),
-            title: Text('临时语音房'),
-            subtitle: Text('仅直连 · 上限 4 人'),
+            leading: const Icon(Icons.spatial_audio_off, color: mint),
+            title: const Text('临时语音房'),
+            subtitle: Text('仅直连 · ${s.peers.length + 1} / ${s.roomCapacity} 人'),
           ),
         if (s.station == null && s.publicRoom)
           Padding(

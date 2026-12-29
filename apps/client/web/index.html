@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#171823">
   <meta name="referrer" content="no-referrer">
   <title>VoxTower · 加入语音房</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101820'/%3E%3Cpath d='M6 13v6m5-10v14m5-19v24m5-18v12m5-9v6' stroke='%2365e4c0' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22128%22%20height%3D%22128%22%20viewBox%3D%220%200%20128%20128%22%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22violet%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23aca2ff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236755e9%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%3Crect%20width%3D%22128%22%20height%3D%22128%22%20rx%3D%2240%22%20fill%3D%22url(%23violet)%22%2F%3E%0A%3Cg%20transform%3D%22translate(0%200)%22%3E%3Cpath%20d%3D%22M20.5%2058.5a5.5%205.5%200%200%201%2011%200V69.5a5.5%205.5%200%200%201%20-11%200ZM39.5%2040.5a5.5%205.5%200%200%201%2011%200V87.5a5.5%205.5%200%200%201%20-11%200ZM58.5%2026.5a5.5%205.5%200%200%201%2011%200V101.5a5.5%205.5%200%200%201%20-11%200ZM77.5%2048.5a5.5%205.5%200%200%201%2011%200V79.5a5.5%205.5%200%200%201%20-11%200ZM96.5%2060.5a5.5%205.5%200%200%201%2011%200V67.5a5.5%205.5%200%200%201%20-11%200Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
   <style>
     :root{--bg:#101820;--panel:#192631;--line:#324653;--sub:#b1c5d3;--fg:#f4f8fc;--mint:#65e4c0}
     *{box-sizing:border-box}
@@ -244,7 +244,7 @@
     svg.glyph{width:18px;height:18px;flex-shrink:0;display:inline-block;vertical-align:middle}
     .chat,#room,#home{background:var(--bg)}
     .brand{font-size:21px;color:#f7f6ff;letter-spacing:-.6px;gap:11px}
-    .brand>svg{width:34px;height:34px;border-radius:11px;padding:5px;color:white;background:linear-gradient(135deg,#ab98ff,#6755e9)}
+    .brand>svg{width:34px;height:34px;flex:none}
     .nav,.people{background:var(--panel);overflow-y:auto;scrollbar-width:thin}
     .nav nav{display:grid;gap:5px}nav button{color:#d4d5e7;gap:13px;padding:12px 13px;font-weight:500}
     nav button:before{color:var(--mint)}
@@ -428,7 +428,7 @@
   <section id="home">
     <aside class="nav">
       <div class="brand">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.2" aria-hidden="true"><path d="M4 13v6m6-11v16m6-21v26m6-18v10m6-7v4"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 128 128"><defs><linearGradient id="badge-home" x2="1" y2="1"><stop stop-color="#aca2ff"/><stop offset="1" stop-color="#6755e9"/></linearGradient></defs><rect width="128" height="128" rx="40" fill="url(#badge-home)"/><g transform="translate(0 0)"><path d="M20.5 58.5a5.5 5.5 0 0 1 11 0V69.5a5.5 5.5 0 0 1 -11 0ZM39.5 40.5a5.5 5.5 0 0 1 11 0V87.5a5.5 5.5 0 0 1 -11 0ZM58.5 26.5a5.5 5.5 0 0 1 11 0V101.5a5.5 5.5 0 0 1 -11 0ZM77.5 48.5a5.5 5.5 0 0 1 11 0V79.5a5.5 5.5 0 0 1 -11 0ZM96.5 60.5a5.5 5.5 0 0 1 11 0V67.5a5.5 5.5 0 0 1 -11 0Z" fill="#fff"/></g></svg>
         VoxTower
       </div>
 
@@ -436,7 +436,7 @@
       <h3>我的收藏</h3>
       <div id="favorites"></div>
       <small id="book-error" role="alert" hidden></small>
-      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V31</small></div></div>
+      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V32</small></div></div>
     </aside>
     <div class="chat">
       <header class="row"><button id="menu" class="mobile secondary" aria-label="服务器与收藏">☰</button><h2>聊天</h2><small>●　未连接</small></header>
@@ -477,7 +477,7 @@
   </section>
   <div id="lobby" hidden>
     <section class="card" role="dialog" aria-modal="true" aria-labelledby="entry-title">
-      <div class="row"><h2 id="entry-title">加入语音房</h2><span class="build">Web V31</span><button id="dismiss" aria-label="关闭">×</button></div>
+      <div class="row"><h2 id="entry-title">加入语音房</h2><span class="build">Web V32</span><button id="dismiss" aria-label="关闭">×</button></div>
       <div id="kinds"><button type="button" id="temporary" aria-pressed="true">临时房</button><button type="button" id="permanent" aria-pressed="false">常驻服务器</button></div>
       <form id="entry" autocomplete="off">
         <label class="field">你的昵称<input id="nick" placeholder="输入昵称" maxlength="48" required></label>
@@ -526,7 +526,7 @@
   </div>
   <section class="card" id="room" hidden>
     <aside class="nav"><div class="brand">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.2" aria-hidden="true"><path d="M4 13v6m6-11v16m6-21v26m6-18v10m6-7v4"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 128 128"><defs><linearGradient id="badge-room" x2="1" y2="1"><stop stop-color="#aca2ff"/><stop offset="1" stop-color="#6755e9"/></linearGradient></defs><rect width="128" height="128" rx="40" fill="url(#badge-room)"/><g transform="translate(0 0)"><path d="M20.5 58.5a5.5 5.5 0 0 1 11 0V69.5a5.5 5.5 0 0 1 -11 0ZM39.5 40.5a5.5 5.5 0 0 1 11 0V87.5a5.5 5.5 0 0 1 -11 0ZM58.5 26.5a5.5 5.5 0 0 1 11 0V101.5a5.5 5.5 0 0 1 -11 0ZM77.5 48.5a5.5 5.5 0 0 1 11 0V79.5a5.5 5.5 0 0 1 -11 0ZM96.5 60.5a5.5 5.5 0 0 1 11 0V67.5a5.5 5.5 0 0 1 -11 0Z" fill="#fff"/></g></svg>
         VoxTower
       </div>
 <h2 id="room-title"></h2><div id="channels" hidden></div><small id="room-origin"></small></aside>

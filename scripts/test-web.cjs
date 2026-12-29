@@ -113,7 +113,7 @@ async function main() {
       } else {
         await page.goto(base+'/#invite='+code);
       }
-      assert.equal(await page.innerText('.build'),'Web V31');
+      assert.equal(await page.innerText('.build'),'Web V32');
       assert.equal(await page.isVisible('#probe'), publicTest);
       if (publicTest && nick === '小满') {
         await page.click('#probe');
@@ -131,6 +131,7 @@ async function main() {
       assert.equal(await page.locator('#link').inputValue(),base+'/#invite='+code);
       await page.click('#preview-room');
       await page.waitForFunction(()=>document.querySelector('#preview-info').textContent.includes('房主 房主'));
+      assert.match(await page.innerText('#preview-info'), /\/ 5 人/);
       assert.equal(await page.evaluate(()=>window.links.length),0);
       await page.fill('#nick',nick);
       await wait(200);
@@ -165,6 +166,30 @@ async function main() {
       await page.click('#quick-clear');
       await page.click('#join');
       await page.waitForSelector('#room:visible');
+    }
+    if(process.env.VOX_FIVE === '1'){
+      // A signalling-only host and four real browser guests, with six guest-to-guest links.
+      for(const nick of ['星河','林野']){
+        const page=await browser.newPage({viewport:{width:420,height:820}});
+        clients.push(page);
+        page.on('pageerror',e=>errors.push(e.message));
+        await page.goto(base+'/#invite='+code);
+        await page.fill('#nick',nick);
+        await page.check('#mic');
+        await page.click('#join');
+        await page.waitForSelector('#room:visible');
+      }
+      for(const page of clients){
+        await page.waitForFunction(()=>document.querySelector('#count').textContent.includes('5 / 5'));
+        await page.waitForFunction(()=>document.querySelector('#summary').textContent.includes('3 / 4'));
+      }
+      const last=clients.at(-1);
+      await last.fill('#draft','五人房联调');
+      await last.click('#send');
+      for(const page of clients)await page.waitForFunction(()=>document.querySelector('#messages').textContent.includes('五人房联调'));
+      assert.deepEqual(errors,[]);
+      console.log('OK: 5/5 including host, four guest browsers, six live guest links, fifth member chat');
+      return;
     }
     const [a,b]=clients;
     for(const page of clients){

@@ -1,9 +1,9 @@
-## V31 · 公益开房凭据与独立部署
+## V32 · 五人临时房与声波图标
 
-**[使用许可 1.1](https://github.com/wsryhc/VoxTower-Releases/blob/main/LICENSE) 同样适用于 V31。** 个人和企业可出租自建常驻服，按月收取站点服务费，或就服务器、带宽、存储、代部署和运维收费并合理获利。不得倒卖软件、对软件本身或原有功能收费，或利用官方公益资源收费。其他商业用途须另获书面授权。
-
-- Windows 房主在本页 Assets 手动获取 **WSRYHC.voxpass**，在「临时开房 → 公网开房 → WSRYHC 公益站」导入。V31 客户端内不提供凭据下载。Android、网页、Windows 访客只需邀请链接。
-- 公益站需站长升级 V31 核心后才能接受新文件。届时旧口令和旧版文件失效。新文件不含共享密码，服务器验证签名、站点、用途和 180 天有效期。文件可转发，仅允许创建临时房。每房 4 人，单个网络最多 2 间同时在用，10 分钟最多创建 6 间。
-- 自建请看 [中文部署教程](https://github.com/wsryhc/VoxTower-Releases/releases/download/v31/SELF-HOSTING.md)。Linux x64 选 VoxTower-Baota-linux-amd64.zip，Windows Server x64 选 VoxTower-Server-Windows-x64.zip。任选临时协调站或带临时房的常驻服。临时房语音直连，不提供 TURN 中继。
-- 旧版标准 Linux 站点先备份，解压后运行 `sudo bash update.sh`。不要重复安装。保留原账号、管理员密钥、私人开房密钥和常驻服密码。
-- Android 首选 arm64-v8a，32 位 ARM 选 armeabi-v7a，模拟器可选 x86_64，不确定用通用 APK。沿用测试版安装证书。
+- 临时房上限调整为 **5 人，含房主**。本机、局域网、私人公网协调站和公益站均适用。待审批和短时重连保留的席位计入上限。常驻服在线上限仍为 20 人。
+- Windows、Android 和网页端按协调站实际容量显示人数。V32 客户端可以连接旧的四人站。要开五人房请升级房主客户端及实际使用的协调核心，建议访客同步升级。
+- Windows、Android 和网页使用与左上角一致的紫底白色声波图标。更新后若仍显示旧图标，请重新固定任务栏快捷方式或刷新浏览器页面。
+- Linux 标准安装默认开启自启。升级前备份配置和数据，在新部署包目录运行 `sudo bash update.sh`。可用 `bash update.sh --status` 查看自启和运行状态。升级会结束正在运行的临时房。
+- [自建指南](https://github.com/wsryhc/VoxTower-Releases/blob/main/deploy/SELF-HOSTING.md) · [插件教程](https://github.com/wsryhc/VoxTower-Releases/blob/main/plugins/README.md) · [使用许可 1.1](https://github.com/wsryhc/VoxTower-Releases/blob/main/LICENSE)。允许自建服务器收费托管，未经授权不得销售软件、对软件功能收费或利用官方公益资源收费。
+- Windows 公益房主可手动下载独立的 WSRYHC.voxpass 后导入，仍在有效期的 V31 签名文件可继续使用。访客只需邀请链接。
+- Android 安装一个 APK 即可。通常选择 arm64-v8a，旧 32 位系统选择 armeabi-v7a，模拟器可选 x86_64，不确定时用通用包。沿用测试版安装证书。

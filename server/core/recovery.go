@@ -18,7 +18,7 @@ func (h *hub) welcome(p *peer, kind string) {
 	if p.recoverable {
 		p.resume = token()
 	}
-	msg := event{Type: kind, Community: p.room.community, ID: p.id, Stun: h.stun, Resume: p.resume}
+	msg := event{Type: kind, Capacity: capacity, Community: p.room.community, ID: p.id, Stun: h.stun, Resume: p.resume}
 	if p == p.room.host {
 		msg.Invite = p.room.invite
 		msg.Remaining = p.room.remaining()

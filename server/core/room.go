@@ -13,7 +13,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-const capacity = 4
+const capacity = 5
 
 type command struct {
 	Pass      string          `json:"pass,omitempty"`
@@ -173,7 +173,8 @@ func (h *hub) handle(p *peer, c command, browser bool) bool {
 				return p.fail("invite")
 			}
 			if len(r.members) >= capacity {
-				return p.fail("full")
+				p.finish(event{Type: "error", Code: "full", Capacity: capacity})
+				return false
 			}
 			for _, m := range r.members {
 				if strings.EqualFold(m.name, p.name) {

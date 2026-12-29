@@ -28,7 +28,7 @@ async function main(){
  assert(pair.every(r=>r.status===200&&r.headers['content-encoding']==='gzip'&&r.headers['cache-control'].includes('immutable')));
  const bytes=pair[0].body.length*2;
  assert(elapsed>=(bytes-16384)/131072);
- console.log('V31 homepage bytes',index.body.length+bytes/2,'parallel JS seconds',elapsed,'shared rate Mbps',(8*bytes/elapsed/1e6).toFixed(2));
+ console.log('V32 homepage bytes',index.body.length+bytes/2,'parallel JS seconds',elapsed,'shared rate Mbps',(8*bytes/elapsed/1e6).toFixed(2));
  assert.equal((await get('/WSRYHC.voxpass')).status,404);
  assert.equal((await get('/?vtRelease=manifest')).status,404);
 }

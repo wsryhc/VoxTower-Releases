@@ -1,10 +1,16 @@
-# VoxTower
+# <img src="apps/client/assets/voxtower.png" width="44" alt=""> VoxTower
 
 VoxTower 是面向游戏小队和朋友群的语音聊天软件。Windows 可以开临时房，Windows、Android 和浏览器都可以凭邀请加入。想保留频道、账号和聊天记录时，可以在自己的 Linux 或 Windows 服务器上运行常驻服。
 
 **[下载最新版](https://github.com/wsryhc/VoxTower-Releases/releases/latest)** · [自建服务器](deploy/SELF-HOSTING.md) · [制作插件](plugins/README.md) · [使用指南](GUIDE.md) · [使用许可](LICENSE)
 
 > **允许自建服务器收费托管。** 个人和企业均可出租自建常驻服、按月收费，并就带宽、存储、部署和运维获得合理利润。不得倒卖软件、对原有功能收费或转售官方公益资源。其他商业用途须另获书面授权。详见[使用许可第三、四条](LICENSE)。
+
+## V32 更新
+
+- 临时房最多 **5 人（含房主）**，常驻服最多 20 人。五人直连时，每位发言者最多向其他四人各发一份音频。使用旧协调站时上限仍为 4 人。
+- Windows、Android 和网页版统一使用紫色渐变底的白色声波标志。
+- Linux 标准安装启用开机自启。运行 `systemctl is-enabled voxtower.service` 可查看设置。详见[自建与升级指南](deploy/SELF-HOSTING.md)。
 
 ## 客户端下载
 
@@ -17,7 +23,7 @@ VoxTower 是面向游戏小队和朋友群的语音聊天软件。Windows 可以
 | [Android 通用 APK](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android.apk) | 在手机上打开 APK，按系统提示安装。测试版沿用旧版的本地调试签名证书。遇到签名冲突时请先联系发布者，避免卸载丢失数据。 |
 | 网页端 | 访问所加入的 VoxTower 站点即可。 |
 
-Windows 和 Android 客户端可以检查 GitHub 更新。网页由站点提供，随站点部署更新。请从发布页的附件下载可执行版本。V31 及更早的发布标签创建于源码合并之前，这些标签下的 Source code 压缩包只有说明文件。完整 V31 源码请从本仓库的 [main 分支](https://github.com/wsryhc/VoxTower-Releases/tree/main) 获取。
+Windows 和 Android 客户端可以检查 GitHub 更新。网页由站点提供，随站点部署更新。请从发布页的附件下载可执行版本。V31 及更早的发布标签创建于源码合并之前，这些标签下的 Source code 压缩包只有说明文件。[V31 源码快照](https://github.com/wsryhc/VoxTower-Releases/tree/c6ec2353b8ee43a4420c0a7222e2bc82b42d5dd1) 单独保留。从 V32 起，每次发布标签都包含对应源码。
 
 ## 怎么选房间
 
@@ -30,7 +36,7 @@ Windows 和 Android 客户端可以检查 GitHub 更新。网页由站点提供�
 
 ## 插件和源码
 
-- [插件教程与示例](plugins/README.md) 支持主题、语言、提示语音、频道音效和快捷回复。也可以直接[下载 V31 示例包](https://github.com/wsryhc/VoxTower-Releases/releases/download/v31/VoxTower-Plugin-Examples.zip)。
+- [插件教程与示例](plugins/README.md) 支持主题、语言、提示语音、频道音效和快捷回复。也可以直接[下载示例包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Plugin-Examples.zip)。
 - [客户端](apps/client) 使用 Flutter 和 Dart。[Go 服务端](server/core) 负责协调、频道管理和常驻语音转发。参见[信令协议](contracts/signaling.md)和[功能进度](ROADMAP.md)。
 - [部署指南](deploy/SELF-HOSTING.md) 涵盖新装、升级与备份。已有站点升级前请先备份配置和数据。
 
@@ -54,6 +60,8 @@ cd server/core
 go test ./...
 go build .
 ```
+
+各平台的图标资源已包含在源码中。需要调整标志时，可安装 Node.js 和 sharp 后运行 `node scripts/build-icons.cjs` 统一生成 Windows、Android 和网页图标。
 
 开发和自建不需要官方发布私钥。提交问题时请删去邀请链接、IP、账号、密码、密钥和真实站点的配置。自行分发修改版请显著标注变更，配置独立的签名与更新来源。
 

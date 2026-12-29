@@ -16,6 +16,8 @@ Future<void> main(List<String> args) async {
       'linuxServer': 'VoxTower-Baota-linux-amd64.zip',
       'windowsServer': 'VoxTower-Server-Windows-x64.zip',
       'guide': 'SELF-HOSTING.md',
+      'pluginGuide': 'PLUGIN-DEVELOPMENT.md',
+      'pluginExamples': 'VoxTower-Plugin-Examples.zip',
     };
     for (final id in [...releaseAssets.keys, ...extras.keys]) {
       final meta = await ReleaseInfo.parse(raw, id);

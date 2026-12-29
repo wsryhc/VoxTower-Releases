@@ -43,6 +43,7 @@ async function publish(repository){
  const checked=spawnSync(process.execPath,['scripts/check-releases.cjs',dir],{stdio:'inherit'});
  if(checked.status!==0)throw Error('Local signature check failed');
  const files=['VoxTower-Windows.zip','VoxTower-Android.apk','VoxTower-Android-arm64-v8a.apk','VoxTower-Android-armeabi-v7a.apk','VoxTower-Android-x86_64.apk','VoxTower-Baota-linux-amd64.zip','VoxTower-Server-Windows-x64.zip','SELF-HOSTING.md','release.json'];
+ if(Number(version)>=32)files.push('PLUGIN-DEVELOPMENT.md','VoxTower-Plugin-Examples.zip');
  if(Number(version)<31)throw Error('Expected V31+');
  const manifest=JSON.parse(Buffer.from(JSON.parse(fs.readFileSync(path.join(dir,'release.json'))).payload,'base64'));
  if(!Number.isSafeInteger(manifest.issued)||manifest.issued>Math.floor(Date.now()/1000)+300||manifest.issued<Math.floor(Date.now()/1000)-7*86400)throw Error('Restage with a current issuance time');
@@ -52,13 +53,16 @@ async function publish(repository){
  const read=name=>name==='WSRYHC.voxpass'?pass.stdout:fs.readFileSync(path.join(dir,name));
  if(JSON.parse(Buffer.from(JSON.parse(read('release.json')).payload,'base64')).version!==Number(version))throw Error('Wrong manifest version');
  const body=fs.readFileSync('scripts/release-notes.md','utf8');
+ const source=spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8',windowsHide:true}).stdout?.trim();
+ if(!source||!body.startsWith('## V'+version+' ')||(await api(base+'/branches/main')).commit.sha!==source)throw Error('Check release notes and pushed main commit');
  // README is maintained in Git alongside the source, separately from the installer notes.
  let item=(await api(base+'/releases?per_page=100')).find(r=>r.tag_name===tag);
  if(!item){
   if(mode!=='draft')throw Error('Create release draft first');
-  item=await api(base+'/releases',{method:'POST',body:{name:'VoxTower V'+version,tag_name:tag,body,draft:true,prerelease:false}});
+  item=await api(base+'/releases',{method:'POST',body:{name:'VoxTower V'+version,tag_name:tag,target_commitish:source,body,draft:true,prerelease:false}});
  }
  const route=base+'/releases/'+item.id;
+ if(item.draft&&item.target_commitish!==source)throw Error("Draft source differs from local commit");
  if(item.prerelease||item.assets.some(a=>!files.includes(a.name)))throw Error('Unexpected release contents');
  function verify(file,asset,bytes){
   const hash='sha256:'+crypto.createHash('sha256').update(bytes).digest('hex');

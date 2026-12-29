@@ -50,7 +50,7 @@ class VoiceService : Service() {
         val open=Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val tap=PendingIntent.getActivity(this,0,open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val builder=if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this,id) else Notification.Builder(this)
-        val note=builder.setSmallIcon(android.R.drawable.ic_btn_speak_now)
+        val note=builder.setSmallIcon(R.drawable.vox_mono)
             .setContentTitle("VoxTower · 后台通话").setContentText("点按返回通话")
             .setContentIntent(tap).setOngoing(true).setOnlyAlertOnce(true).build()
         try {

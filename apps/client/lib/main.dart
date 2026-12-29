@@ -996,13 +996,13 @@ class _LobbyState extends State<Lobby> {
             const SizedBox(height: 9),
             Text(
               hosting && lan
-                  ? '选择与手机同网的地址。开房时仅向该子网开放加密信令，结束后自动关闭。'
+                  ? '房主在内最多 $temporaryRoomCapacity 人。选择与手机同网的地址。开房时仅向该子网开放加密信令，结束后自动关闭。'
                   : online
                   ? sponsor
-                        ? '公益站 · 4 人直连，上限 8 小时，独处 20 分钟后关闭。每个网络最多同时 2 间，10 分钟内最多 6 次。'
+                        ? '公益站 · 最多 $temporaryRoomCapacity 人直连（含房主），上限 8 小时，独处 20 分钟后关闭。每个网络最多同时 2 间，10 分钟内最多 6 次。'
                         : '只填写自己的站点。密钥仅用于开房，不会写入邀请链接。'
                   : hosting
-                  ? '默认仅限本机。同一 Wi-Fi 选局域网，跨网选公网开房。'
+                  ? '最多 $temporaryRoomCapacity 人（含房主），默认仅限本机。同一 Wi-Fi 选局域网，跨网选公网开房。'
                   : origin != null &&
                         Invitation.localOnly(origin.host) &&
                         !canHost

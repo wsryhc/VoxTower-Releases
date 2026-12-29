@@ -1,6 +1,7 @@
 [Unit]
 Description=VoxTower temporary room coordinator
-After=network.target
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 User=voxtower

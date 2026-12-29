@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dest = Join-Path $root 'dist\VoxTower-local'
 if ($SideBySide) {
-    $dest = Join-Path $root 'dist\VoxTower-V31'
+    $dest = Join-Path $root 'dist\VoxTower-V32'
 }
 function Assert-ToolSuccess([string]$stage) {
     if ($LASTEXITCODE -ne 0) { throw "$stage failed with exit code $LASTEXITCODE" }

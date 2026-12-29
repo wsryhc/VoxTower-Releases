@@ -23,6 +23,11 @@ part 'chat_inbox.dart';
 
 bool get canHost => desktopHost;
 
+// Older coordinators only included the four-seat limit in previews.
+const temporaryRoomCapacity = 5;
+int _roomLimit(Object? value) =>
+    value == temporaryRoomCapacity ? temporaryRoomCapacity : 4;
+
 enum Phase { connecting, waiting, active, ended }
 
 /// The visitor explicitly requests a lookup. Do not ask for audio or reserve a seat.
@@ -57,7 +62,10 @@ Future<String> previewInvitation(Invitation invitation) async {
     final count = msg['occupied'] as int, limit = msg['capacity'] as int;
     final lifetime = Duration(milliseconds: msg['remaining'] as int);
     final owner = msg['name'] as String;
-    if (owner.length > 48 || limit != 4 || count < 1 || count > limit) {
+    if (owner.length > 48 ||
+        limit != _roomLimit(limit) ||
+        count < 1 ||
+        count > limit) {
       throw const FormatException();
     }
     final seconds = lifetime.inSeconds;
@@ -106,6 +114,7 @@ class Session {
   bool get host => station == null && guestKey == null;
   String? invitation, notice, reason;
   Phase phase = Phase.connecting;
+  int roomCapacity = temporaryRoomCapacity;
   final pending = <String, String>{};
   final peers = <String, PeerLink>{};
   bool _adaptive = false;
@@ -501,10 +510,10 @@ class Session {
         return;
       case 'error':
         leave(
-          const {
+          {
                 'expired': '恢复凭据已失效，房间可能已结束，请重新加入。',
                 'invite': '邀请已失效，请房主重新生成。',
-                'full': '房间已满，含待批准成员最多 4 人。',
+                'full': '房间已满，最多 ${_roomLimit(msg['capacity'])} 人（含房主和待审批成员）。',
                 'duplicate': '昵称已被使用，请换一个。',
                 'name': '昵称长度应为 1～24 个字符。',
                 'rejected': '房主未同意此次加入。',
@@ -535,6 +544,7 @@ class Session {
       case 'created':
       case 'joined':
       case 'resumed':
+        roomCapacity = _roomLimit(msg['capacity']);
         _deadline?.cancel();
         _recoveryLimit?.cancel();
         _retryTimer?.cancel();
