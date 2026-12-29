@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#171823">
+  <meta name="referrer" content="no-referrer">
+  <title>VoxTower · 加入语音房</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101820'/%3E%3Cpath d='M6 13v6m5-10v14m5-19v24m5-18v12m5-9v6' stroke='%2365e4c0' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root{--bg:#101820;--panel:#192631;--line:#324653;--sub:#b1c5d3;--fg:#f4f8fc;--mint:#65e4c0}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif}
+    main{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:32px}
+    h1,h2,p{margin:0}h1{font-size:clamp(40px,4.5vw,58px);letter-spacing:.02em;line-height:1.3;margin:44px 0 18px}h2{font-size:23px}
+    .brand,.row,button{display:flex;align-items:center;gap:10px}
+    #voice-editor{width:min(430px,94vw);max-height:88dvh;overflow:auto;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--fg);box-shadow:0 22px 70px #0007}
+    #voice-editor .switch{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    #voice-editor .field{display:block}
+    #voice-editor .row{flex-wrap:wrap}
+    #voice-editor select{display:block;width:100%;padding:12px;margin-top:7px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:11px;font-size:16px}
+    #voice-delete{background:none;color:#ffaaa7;padding-left:0}
+    #voice-error{color:#ffaaa7;line-height:1.6}
+    #channels .channel span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+    #channels .channel small{display:block;font-size:12px;margin-top:3px}
+    #channels .channel small.full{color:#ffc078}
+    #channels button[data-edit]{min-width:40px;min-height:40px;padding:6px}
+    .brand{font-size:25px;font-weight:750;letter-spacing:-.7px}
+    .brand svg{width:32px;color:var(--mint)}
+    .sub,small{color:var(--sub);font-size:14px}
+    .wave{margin-top:36px;width:90%;max-width:390px}
+    #lobby{width:min(100%,940px);display:grid;align-items:center;grid-template-columns:1fr minmax(370px,446px);gap:40px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:30px;min-width:0}
+    label{display:block;font-weight:550;font-size:14px}
+    input,button{font:inherit;color:var(--fg)}
+    input:not([type=checkbox]){display:block;width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-size:16px;font-weight:400;caret-color:var(--mint)}
+    input::placeholder{color:#9cb3c4;opacity:1}
+    input:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+    input:autofill{-webkit-text-fill-color:var(--fg);box-shadow:0 0 0 50px var(--bg) inset}
+    .field{margin:18px 0 0}.field input{margin-top:7px}
+    .row{justify-content:space-between;min-width:0}
+    #site{display:block;overflow-wrap:anywhere;margin:7px 0 0;font-size:13px}
+    .switch{margin:20px 0;cursor:pointer;font-size:16px}
+    .switch small{display:block;font-weight:400;font-size:13px;margin-top:2px}
+    input[type=checkbox]{appearance:none;height:28px;width:48px;border-radius:20px;background:#405763;cursor:pointer;padding:4px;flex-shrink:0;margin:0}
+    input[type=checkbox]::before{content:"";display:block;height:20px;width:20px;border-radius:50%;background:var(--fg)}
+    input[type=checkbox]:checked{background:var(--mint)}
+    input[type=checkbox]:checked::before{transform:translateX(20px);background:var(--bg)}
+    button{background:var(--mint);border:0;border-radius:11px;color:#0d2826;padding:11px 18px;font-weight:650;justify-content:center;cursor:pointer;white-space:nowrap}
+    button:hover{filter:brightness(1.08)}button:disabled{background:var(--line);color:#d0dfe8;cursor:default}
+    #join,#cancel{width:100%;min-height:48px}
+    .privacy{text-align:center;color:var(--sub);font-size:13px;margin-top:16px;line-height:1.65}
+    .warning{font-size:14px;color:#ffc8ac;margin:10px 0;overflow-wrap:anywhere}
+    #wait{display:grid;gap:20px;padding:32px 0;text-align:center}
+    #room{width:min(1140px,100%);height:min(820px,calc(100dvh - 64px));padding:0;display:grid;grid-template-columns:265px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+    aside{padding:22px;overflow:auto}aside h2{font-size:18px;margin-bottom:8px}
+    #members{padding:0;margin:18px 0 0;list-style:none}
+    #members li{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+    #members b{flex:1;overflow-wrap:anywhere;font-size:15px}
+    .chat{background:var(--bg);display:flex;flex-direction:column;min-height:0;padding:18px 22px;gap:12px}
+    .chat h2{font-size:18px}
+    #messages{overflow:auto;flex:1;min-height:0;overscroll-behavior:contain}
+    #messages p{padding:7px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+    #messages b{display:block;font-size:14px;color:var(--mint)}
+    #messages:empty::after{content:"本次聊天仅对已连接的成员可见，离开后清空。";font-size:14px;color:var(--sub)}
+    #chat-form input{background:var(--panel)}
+    footer{grid-column:1/-1;border-top:1px solid var(--line);padding:14px 20px}
+    #leave,#cancel{color:#ffb6b4;background:#3b2a32}
+    #audio-output:empty{display:none}
+    .secondary{background:var(--line);color:var(--fg);padding:9px 13px;font-size:14px}
+    #setup{width:100%;margin:10px 0 16px}
+    #quick-options{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:7px 0}
+    #quick-options button{padding:8px 0;min-height:36px;font-size:14px}
+    #quick-options [aria-pressed=true]{background:var(--mint);color:#10212a}
+    #quick-info{display:block;line-height:1.45}
+    #quick-panel:has(#setup[hidden]){margin-bottom:16px}
+    #quick-options button:disabled{background:var(--line);color:var(--sub)}
+    #room-setup{font-size:13px;padding:7px 10px}
+    .build{font-size:13px;color:var(--mint);font-weight:500;white-space:nowrap}
+    #playback{padding:9px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+    #volume,#mic-gain{width:100%;min-width:50px;flex:1;accent-color:var(--mint);padding:0;height:22px;margin:0;cursor:pointer}
+    #level,#send-level{width:100%;min-width:40px;flex:1;height:7px;accent-color:var(--mint)}
+    #mic-controls{margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+    #gain-label{min-width:48px;text-align:right;color:var(--mint)}
+    #level-text{font-variant-numeric:tabular-nums;white-space:nowrap}
+    #volume-label{min-width:42px;text-align:right;color:var(--mint)}
+    #playback .reset{font-size:12px;font-weight:500;padding:4px 6px;border-radius:6px}
+    #playback small{font-size:12px;margin-top:4px}
+    #output-row{gap:8px;margin:4px 0}
+    #output-device{padding:4px;flex:1;min-width:0;width:0;font-size:12px}
+    .attachment{display:flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%;width:fit-content;padding:9px 12px;background:var(--panel);border-radius:12px;margin-top:4px}
+    .attachment span{overflow-wrap:anywhere;min-width:0;margin-right:6px}
+    #volume-panel{width:min(360px,90vw)}#volume-panel label{margin-top:16px}#personal{margin:16px 0;accent-color:var(--mint)}
+    #volume-panel,#picture,#confirm-upload{color:var(--fg);background:var(--panel);border:1px solid var(--line);padding:18px;border-radius:16px;max-width:92vw;max-height:92dvh;overflow-wrap:anywhere}
+    #picture::backdrop,#confirm-upload::backdrop{background:#050c13cc}
+    #picture-image{display:block;max-width:80vw;max-height:65dvh;object-fit:contain;margin:14px auto}
+    #confirm-upload{width:min(400px,92vw)}
+    #upload-detail{white-space:pre-wrap;line-height:1.55;margin:14px 0}
+    #sound-panel{width:min(420px,94vw);max-height:90dvh;padding:24px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:20px}
+    #sound-panel::backdrop{background:#050c13bb}
+    #sound-panel select{display:block;width:100%;background:var(--bg);color:var(--fg);font:inherit;font-size:16px;border:1px solid var(--line);border-radius:9px;padding:11px;margin:6px 0}
+    #sound-panel small{display:block;font-weight:400;overflow-wrap:anywhere}
+    #sound-panel .row{margin-top:16px;flex-wrap:wrap}
+    #sample{width:100%;margin-top:12px;height:42px}
+    #actual{color:var(--mint);margin-top:14px}
+    #sound-status{margin-top:10px}
+    #sound-error{margin:10px 0}
+    #kinds{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--bg);margin-top:15px}
+    #kinds button{flex:1;padding:8px;font-size:14px}
+    #kinds button[aria-pressed=false]{background:transparent;color:var(--sub)}
+    #station-form .row{margin-top:8px;flex-wrap:wrap}
+    #saved{flex:1;min-width:0;width:120px;padding:6px}
+    #channels{margin:12px 0;display:grid;gap:4px}
+    #channels[hidden]{display:none}
+    #channels .row{gap:5px}
+    #channels button,#members button,#messages button{font-size:13px;padding:6px 8px;white-space:normal;overflow-wrap:anywhere}
+    #channels .channel{flex:1;justify-content:start;text-align:left}
+    #members .row{flex-wrap:wrap;gap:4px;margin-top:5px}
+    #members li,#chat-title,#summary{overflow-wrap:anywhere;min-width:0}
+    #summary{font-size:13px}
+    #chat-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #room.station #messages:empty::after{content:'还没有消息。附件大小和保留时间由服务器设置。'}
+    #room.station aside{overflow:auto}
+    :root{--bg:#131c26;--panel:#192531;--line:#2b3b4c;--mint:#65e4c0;--sub:#a3b6c8;color-scheme:dark}
+    body{overflow:hidden}main{display:block;padding:0}
+    #home,#room{width:100%;height:100dvh;display:grid;grid-template-columns:252px minmax(0,1fr);gap:0;border:0;border-radius:0}
+    #room{grid-template-columns:244px minmax(0,1fr) 268px}
+    #lobby{position:fixed;inset:0;width:100%;height:100dvh;overflow:auto;display:flex;padding:16px;background:#040911aa;z-index:5;backdrop-filter:blur(4px)}
+    #lobby .card{width:min(100%,460px);margin:auto;box-shadow:0 16px 80px #0005}
+    #dismiss{padding:2px 10px;font-size:24px;background:none;color:var(--sub)}
+    .nav,.people{background:var(--panel);border-right:1px solid var(--line);padding:0 14px 12px;min-height:0;display:flex;flex-direction:column}
+    .people{border-left:1px solid var(--line);border-right:0;display:block}
+    .brand,header,.people>h2{height:68px;flex-shrink:0;border-bottom:1px solid var(--line);padding:0 20px;margin:0 -14px 15px;display:flex;align-items:center}
+    .brand{font-size:22px}.brand svg{width:29px}
+    nav button{width:100%;justify-content:flex-start;color:var(--fg);background:none;padding:12px 10px;font-size:15px}
+    nav button:hover,.bookmark:hover,#members li:hover{background:#263647}
+    h3{color:var(--sub);letter-spacing:.08em;margin:25px 10px 12px;font-size:13px}
+    #favorites{overflow:auto;min-height:58px}#favorites small{display:block;padding:6px 10px;font-size:13px}
+    .bookmark{padding:6px;border-radius:12px;display:flex;align-items:center}.bookmark button{background:none;color:var(--sub);padding:5px;font-size:14px}
+    .bookmark button:first-child{display:block;color:var(--fg);text-align:left;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+    .bookmark button:first-child:before{content:'★';color:var(--mint);margin-right:7px}
+    .identity{padding:16px 6px 0;border-top:1px solid var(--line);margin-top:auto;justify-content:flex-start}
+    #room .people>h2{margin-bottom:12px}#members{margin-top:8px}
+    .identity small{display:block;font-size:12px}
+    .avatar,#messages p:before,#members li:before{display:grid;place-items:center;background:#2d4850;color:#8ce5ca;font-size:15px;font-weight:650;width:36px;height:36px;border-radius:13px}
+    .chat{min-width:0;padding:0 22px 18px;gap:10px;position:relative}
+    header.row{margin:0 -22px;justify-content:flex-start;gap:12px}header h2{flex:1}
+    header h2:before{content:'#';margin-right:10px;color:var(--sub);font-weight:500}
+    .empty{margin:auto;max-width:100%;overflow:auto;text-align:center;padding:12px 0}
+    .empty svg{width:min(330px,88%);display:block;margin:auto;overflow:visible}.empty{padding-top:52px}
+    h1{font-size:clamp(21px,2.4vw,27px);margin:10px 0}
+    .empty p{color:var(--sub);font-size:14px}
+    .empty .row{justify-content:center;margin-top:24px;gap:12px}
+    .empty .row button{padding:12px 22px;font-size:15px;border:1px solid transparent}
+    .empty .row .secondary{background:none;border-color:#476070}
+    .idle,#chat-form{background:var(--panel);border-radius:14px;padding:8px 10px;gap:6px;flex-shrink:0}
+    .idle{padding:16px;color:var(--sub);font-size:15px}
+    #chat-form input{border:0;flex:1;padding:8px}#chat-form button{padding:9px 13px}
+    #messages:empty{display:grid;place-items:center;text-align:center}
+    #messages p{position:relative;padding:10px 0 10px 50px;line-height:1.68;font-size:15px}
+    #messages p:before,#members li:before{content:attr(data-initial);position:absolute;left:0;top:12px}
+    #messages p[data-initial="我"]:before{background:#39385c;color:#c4bfff}
+    #members li{padding:11px 5px 11px 48px;position:relative;display:block;border:0;border-radius:10px}
+    #members li small{display:block;font-size:12px}
+    #members li.talking:before{box-shadow:0 0 0 2px var(--mint)}
+    #members li.talking b:after{content:' ▂▅▃';color:var(--mint);font-size:12px}
+    #members .user-volume{padding:2px 0;background:none;color:var(--sub);font-size:12px}
+    dialog#playback,#member-tools{width:min(490px,94vw);padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--fg);max-height:88dvh;overflow:auto;box-shadow:0 22px 70px #0007}
+    dialog::backdrop{background:#03080dc9}
+    #playback section{display:grid;gap:14px}#playback .tabs{display:flex;background:var(--bg);padding:5px;margin:16px 0;border-radius:14px}
+    #playback .tabs button{flex:1;padding:9px 3px;background:none;color:var(--sub)}
+    #playback .tabs button[aria-selected=true]{color:var(--mint);background:#23413f}
+    #playback #mic-controls{display:grid;gap:10px}#playback .switch{margin:0}#playback .field{margin:0}
+    #playback select{width:100%;padding:10px 12px;color:var(--fg);background:var(--bg);border-radius:9px;font:inherit;border:1px solid var(--line)}
+    #playback #output-device{width:0}
+    #threshold{accent-color:var(--mint)}
+    #actions{display:grid;gap:8px}#actions{margin-top:16px}#actions button{justify-content:flex-start}
+    #details,#target-name,#poke{overflow-wrap:anywhere;white-space:pre-line}#details{line-height:2;padding-top:8px}
+    #members li,.occupant{cursor:pointer}
+    #poke{position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #376b66;border-radius:18px;background:var(--panel);width:min(400px,92vw);box-shadow:0 20px 65px #0008;padding:22px;max-height:65dvh;overflow:auto}
+    #poke-who{color:var(--mint)}#poke-body{margin:12px 0}#speaker[aria-pressed=true]{color:#ffc2ae}
+    @media(max-width:580px){#room footer .row{gap:4px}#room footer button{padding:9px 7px;font-size:13px}#summary{width:100%}#playback .row{flex-wrap:wrap}}
+
+    #playback .row{gap:5px}#playback label{font-size:13px}
+    #room-title{font-size:16px;overflow-wrap:anywhere;margin:8px}
+    #channels .channel{padding:10px 12px;font-size:14px;background:transparent;color:var(--sub)}
+    #channels .channel:not(.secondary){background:#24423f;color:var(--mint)}
+    #channels [data-kind="voice"]:before{content:"";width:17px;height:17px;display:block;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8M19 5q7 7 0 14'/%3E%3C/svg%3E") center/contain no-repeat}
+    #mixer:before{content:"";width:17px;height:17px;display:block;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M3 6h9m5 0h4M3 12h3m5 0h10M3 18h11m5 0h2M12 4v4h5V4zM6 10v4h5v-4zM14 16v4h5v-4z'/%3E%3C/svg%3E") center/contain no-repeat}
+    #new-room:before{content:"";width:17px;height:17px;display:block;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M9 15l6-6M14 15l-4 4a4 4 0 0 1-6-6l4-4M10 9l4-4a4 4 0 0 1 6 6l-4 4'/%3E%3C/svg%3E") center/contain no-repeat}
+    #new-server:before{content:"";width:17px;height:17px;display:block;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M3 4h18v6H3z M3 14h18v6H3z M6 7h2M6 17h2'/%3E%3C/svg%3E") center/contain no-repeat}
+    #leave:before{content:"";width:17px;height:17px;display:block;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M2 14Q12 4 22 14l-3 4-4-2v-3q-3-1-6 0v3l-4 2z'/%3E%3C/svg%3E") center/contain no-repeat}
+    #mute:before{content:"";width:17px;height:17px;display:block;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v3M9 21h6'/%3E%3C/svg%3E") center/contain no-repeat}
+    #attach:before{content:"";width:17px;height:17px;display:block;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M20 11l-9 9a6 6 0 0 1-8-8l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l9-9'/%3E%3C/svg%3E") center/contain no-repeat}
+    #send:before{content:"";width:17px;height:17px;display:block;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M3 3l18 9-18 9 3-9z M6 12h15'/%3E%3C/svg%3E") center/contain no-repeat}
+    .mobile{display:none}
+    body{font-family:"Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif}
+    #channels .row:not(:has(.channel)){margin:14px 4px 6px;font-size:13px;color:var(--sub);font-weight:600;letter-spacing:1px}
+    #channels .row:not(:has(.channel)) button{font-size:12px;background:none;color:var(--mint)}
+    #channels .occupant{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--sub);margin:1px 0 1px 20px;padding-left:12px;border-left:1px solid #3c5263;overflow-wrap:anywhere}
+    .occupant:before{content:"";height:7px;width:7px;flex-shrink:0;border-radius:50%;background:#62ceb0}
+    #channels button:not(.channel):not([data-add]){font-size:12px;color:var(--sub);background:none}
+    #members button.moderate{position:absolute;right:0;top:10px;letter-spacing:2px;color:var(--sub);background:none}
+    #members b{display:block;padding-right:28px}
+    #members li.talking b:after{content:"  ▂▅▃"}
+    #room-origin{border-top:1px solid var(--line);padding:16px 8px 8px;margin-top:auto;overflow-wrap:anywhere}
+    #room-title{font-size:17px;margin-bottom:0}
+    #channels .channel{font-weight:500}
+    #chat-form button,#mute,#leave,#mixer{gap:6px}
+    #mixer,#attach{background:none;color:var(--sub)}
+    #mixer:hover,#attach:hover{background:var(--line)}
+    #room .brand{margin-bottom:12px}
+    @media(max-width:580px){#mute:before,#leave:before,#send:before,#mixer:before{display:none}#attach{font-size:0!important;gap:0!important}#attach:before{width:20px;height:20px}}
+    #ptt[aria-pressed=true]{color:var(--mint);background:#204841}
+    #mute{touch-action:none;user-select:none}
+    footer.row{background:#16212c}
+    @media(max-width:900px){
+      #room,#home{grid-template-columns:100%}
+      .mobile{display:flex;padding:7px 10px}#open-favorites{margin:16px auto;background:none;color:var(--mint)}
+      #home aside,#room aside{display:none}
+      #home.drawer .nav,#room.drawer .nav,#room.people-open .people{display:flex;position:fixed;z-index:4;top:0;bottom:0;left:0;width:min(286px,82vw);box-shadow:0 0 0 100vw #03091199}
+      #room.people-open .people{left:auto;right:0}
+      #home.drawer .chat,#room.drawer .chat,#room.people-open .chat{pointer-events:auto}
+      .chat{padding:0 12px 12px;gap:8px}header.row{padding:0 10px;height:58px;margin:0 -12px;gap:6px}
+      header h2{font-size:16px!important}header h2:before{display:none}
+      header button.secondary{padding:7px 9px;font-size:13px}
+      #lobby{padding:8px}#lobby .card{padding:18px}
+      footer.row{padding:10px 12px;gap:6px;flex-wrap:wrap}
+      footer .row{flex:1;gap:8px;justify-content:flex-end}footer button{padding:10px;font-size:14px}
+      #summary{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #chat-form button{padding:9px 10px;font-size:14px}
+    }
+
+    /* V15 · shared surfaces, controls and focus states */
+    :root{--bg:#171823;--panel:#12131e;--line:#2b2e40;--sub:#a5a9c1;--fg:#f3f3fc;--mint:#aca2ff;--accent:#8e80fb;--card:#202231;--field:#171824;--hover:#2a2c40;--live:#65dec0;--glow:#343052}
+    body{font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+    button,input,select{transition:background-color .13s,border-color .13s,box-shadow .13s,color .13s}
+    button,button.secondary{border-radius:10px;line-height:1.4;font-weight:600}
+    button{color:#18152e}button.secondary{background:#2b2e42;color:#e1e2f0}
+    button:hover:not(:disabled){filter:brightness(1.12)}button.secondary:hover:not(:disabled),nav button:hover,.bookmark:hover,#members li:hover{background:var(--hover)}
+    button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+    svg.glyph{width:18px;height:18px;flex-shrink:0;display:inline-block;vertical-align:middle}
+    .chat,#room,#home{background:var(--bg)}
+    .brand{font-size:21px;color:#f7f6ff;letter-spacing:-.6px;gap:11px}
+    .brand>svg{width:34px;height:34px;border-radius:11px;padding:5px;color:white;background:linear-gradient(135deg,#ab98ff,#6755e9)}
+    .nav,.people{background:var(--panel);overflow-y:auto;scrollbar-width:thin}
+    .nav nav{display:grid;gap:5px}nav button{color:#d4d5e7;gap:13px;padding:12px 13px;font-weight:500}
+    nav button:before{color:var(--mint)}
+    #home .nav h3{border-top:1px solid var(--line);padding:21px 12px 0;margin:16px 0 6px;font-weight:600;letter-spacing:1px;font-size:12px}
+    #favorites small{padding:9px 12px;color:#9398b4;font-size:13px}
+    .identity{padding:16px 4px 5px;gap:12px}.identity .avatar,#messages p:before,#members li:before{background:#373358;color:#cdc7ff;border-radius:13px;font-weight:700}
+    .identity .avatar{border-radius:50%;background:linear-gradient(140deg,#a195ff,#5743db);color:white}
+    header.row{background:var(--bg);height:64px}
+    #home header small{border-radius:20px;padding:5px 11px;background:#242638;font-size:12px}
+    header h2:before{color:#8589a3}
+    #home .chat{background:radial-gradient(ellipse at 50% 39%,#272641 0,transparent 56%),var(--bg)}
+    .empty{width:100%;padding:10px 0;scrollbar-width:thin}
+    .empty .beacon{width:min(430px,95%);height:auto;display:block;overflow:visible}
+    .empty h1{font-size:clamp(23px,2.65vw,30px);letter-spacing:.02em;margin:9px 0 10px;font-weight:700}
+    .empty p{font-size:14px;color:#afb1c8}
+    .empty .row{gap:14px;margin:27px auto 0;flex-wrap:wrap}
+    .empty .row button{display:flex;min-height:62px;padding:11px 16px;gap:12px;min-width:200px;text-align:left;justify-content:start;border:1px solid #6256b5;background:linear-gradient(115deg,#413878,#322d5a);color:#f6f5ff;border-radius:16px}
+    .empty .row .secondary{background:#232537;border-color:#36394d}
+    .empty .row svg.glyph{margin:0;padding:9px;width:40px;height:40px;color:#fff;border-radius:12px;background:#7967e6}
+    .empty .row .secondary svg.glyph{background:#223c43;color:var(--live)}
+    .empty .row button:after{content:'›';font-size:22px;color:#c1bddc;margin-left:auto;font-weight:400}
+    .empty .row button:hover{border-color:#9990fc}
+    .empty .row small{font-size:12px;display:block;color:#c4c3da;margin-top:3px;font-weight:400}
+    .idle,#chat-form{background:#222432;border:1px solid #303244;border-radius:15px;color:#9297af}
+    #chat-form:focus-within{border-color:#8175e4}
+    #chat-form input{background:transparent;box-shadow:none;color:var(--fg)}
+    #chat-form button#send,#join,#apply,#voice-save{color:white;background:#7464e6}
+    #messages p{padding:12px 8px 12px 54px;margin:0;border-radius:12px}
+    #messages p:hover{background:#1e202e}
+    #messages p:before{left:6px;top:15px}#messages p b{color:#bcb5ff}
+    #messages p:nth-child(3n+2):before,#members li:nth-child(3n+2):before{background:#213d43;color:#80e2cb}
+    #messages p:nth-child(3n):before,#members li:nth-child(3n):before{background:#482f40;color:#ffb8ce}
+    #members li.talking:before{box-shadow:0 0 0 2px var(--live)}
+    #members li.talking b,#channels .occupant.talking{color:var(--live)}
+    #channels .occupant.talking:before{background:var(--live);box-shadow:0 0 0 4px #5bcfaa26}
+    #channels .occupant.talking:after{content:'▂▅▃';font-size:11px}
+    #channels .channel:not(.secondary){background:#332f52;color:#d1cbff;box-shadow:inset 3px 0 #a094ff}
+    #channels .channel.secondary:hover{background:#212336}
+    #channels .channel small{font-size:11.5px;color:#a7abc1}
+    #channels .occupant{border-left:1px solid #36394b;min-height:26px}
+    #room-title{font-size:16px;padding:5px 6px}
+    #channels button[data-edit]{color:var(--sub);border-radius:9px;min-width:34px}
+    #room-origin{font-size:12px}#count{color:var(--sub)}
+    #room footer{background:#10111a;border-top:1px solid var(--line)}
+    #summary{color:var(--sub);display:flex;align-items:center;gap:9px}
+    #summary:before{content:'';width:8px;height:8px;flex-shrink:0;border-radius:50%;background:var(--mint)}
+    #mute:enabled{background:var(--live);color:#102724}#leave{background:#412634;color:#ffa3b2}
+    #ptt[aria-pressed=true],#speaker[aria-pressed=true]{background:#39345d;color:#cdc6ff}
+    #lobby .card,dialog#sound-panel,dialog#playback,dialog#member-tools,dialog#voice-editor,dialog#volume-panel,dialog#confirm-upload{background:var(--card);border:1px solid #37394e;border-radius:21px;color:var(--fg);box-shadow:0 26px 94px #06061388}
+    #lobby .card{width:min(100%,490px);padding:26px}
+    #lobby,dialog::backdrop{background:#080916bd;backdrop-filter:none}
+    #entry-title,#settings-title,#voice-heading,#sound-title{font-size:20px;font-weight:700}
+    #lobby .build{border:1px solid #484361;padding:2px 7px;border-radius:8px;font-size:11px}
+    #kinds,#playback .tabs{background:#151622;border-radius:12px;padding:4px;gap:5px}
+    #kinds button,#playback .tabs button{color:var(--sub);border-radius:9px;font-size:14px;padding:10px 5px}
+    #kinds button[aria-pressed=true],#playback .tabs button[aria-selected=true]{background:#353150;color:#d6d1ff}
+    label.field,#quick-panel strong{font-size:14px;font-weight:600}
+    input:not([type=checkbox]):not([type=range]),#station-form #saved,#sound-panel select,#playback select,#voice-editor select{background-color:var(--field);border:1px solid #393b51;color:var(--fg);border-radius:11px;padding:11px 13px;min-height:44px;font-size:14px;font-weight:400}
+    input:not([type=checkbox]):not([type=range]):focus,#playback select:focus,#voice-editor select:focus,#sound-panel select:focus{border-color:#a69afd;box-shadow:0 0 0 3px #988afa20;outline:0}
+    #chat-form #draft{border:0;box-shadow:none;background:transparent}
+    .switch{font-size:14px}.switch small{font-size:12.5px;font-weight:400}
+    input[type=checkbox]{background:#444760;width:42px;height:24px;padding:3px}
+    input[type=checkbox]:before{width:18px;height:18px;background:white}
+    input[type=checkbox]:checked{background:#8271ed}
+    input[type=checkbox]:checked:before{transform:translateX(18px);background:white}
+    select{cursor:pointer;max-width:100%;text-overflow:ellipsis}
+    select:hover:not(:disabled){border-color:#706999!important}
+    @supports (appearance:base-select){
+      select,::picker(select){appearance:base-select}
+      select::picker-icon{color:#b9b2fa;transition:transform .15s}
+      select:open::picker-icon{transform:rotate(180deg)}
+      ::picker(select){border:1px solid #44455b;border-radius:13px;box-shadow:0 14px 46px #0404129e;background:#26283a;padding:5px;max-height:min(330px,50dvh);scrollbar-width:thin;margin-block:5px}
+      select option{min-height:38px;color:#e2e3f2;border-radius:8px;padding:8px 12px;font:14px/1.4 inherit;overflow-wrap:anywhere}
+      select option:checked{background:#403962;color:#e0dbff}
+      select option:hover,select option:focus{background:#37394f}
+      select option::checkmark{order:1;color:#aaa0ff;margin-left:auto}
+    }
+    #quick-options,.choice-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0;background:transparent}
+    #quick-options button,.choice-strip button{min-width:0;display:flex;gap:7px;align-items:center;justify-content:center;flex-direction:column;padding:12px 4px;border-radius:12px;position:relative;border:1px solid #393c53;background:#191b29;font-size:13px;color:#c4c8dd;line-height:1.35}
+    #quick-options button[aria-pressed=true],.choice-strip button[aria-pressed=true]{border-color:#9f94ff;background:#363155;color:#d7d2ff}
+    #quick-options button[aria-pressed=true]:after,.choice-strip button[aria-pressed=true]:after{content:'✓';position:absolute;top:5px;right:7px;color:#c4bcff;font-size:12px}
+    #quick-options button:disabled,.choice-strip button:disabled{opacity:.55}
+    #quick-panel,#playback #mic-controls{background:transparent;border:0;padding:0;gap:12px}
+    #quick-options button:hover,.choice-strip button:hover{border-color:#8c86c9}
+    #setup,#room-setup{padding:12px 14px;text-align:left;justify-content:space-between;background:#302e49;color:#c5beff;font-size:14px}
+    #setup:after,#room-setup:after{content:'›';font-size:19px;line-height:1}
+    #quick-info,#profile-info,#device-info,#noise-status,dialog small{font-size:13px;color:var(--sub);line-height:1.55}
+    #noise-choices,#profile-choices{margin-top:8px}
+    #playback[open]{width:min(744px,94vw);height:min(606px,90dvh);padding:0;display:grid;grid-template-columns:160px minmax(0,1fr);grid-template-rows:auto 1fr auto;align-content:start;overflow:hidden;font-size:14px}
+    #playback>.row:first-child{grid-column:1/-1;padding:16px 22px;border-bottom:1px solid #35374b}
+    #playback .tabs{grid-row:2/4;margin:0;flex-direction:column;padding:16px 12px;background:#1a1c29;border-radius:0;border-right:1px solid var(--line)}
+    #playback .tabs button{display:flex;gap:10px;flex:none;align-items:center;justify-content:start;padding:12px 15px}
+    #playback section{align-content:start;overflow:auto;min-height:0;padding:22px 24px;gap:17px;scrollbar-width:thin}
+    #playback #settings-note{margin:0;padding:0 20px 12px}
+    #playback #mic-controls{gap:12px}#playback .switch{gap:12px}
+    #close-settings{padding:8px 13px}#output-row{flex-wrap:wrap}#output-row label{width:100%}
+    #playback #output-device{flex:1;min-width:80px}
+    #playback output{color:#c5beff;font-size:13px;font-variant-numeric:tabular-nums}
+    dialog input[type=range],#mic-controls #threshold,#volume,#mic-gain{appearance:none;display:block;border:none!important;border-radius:9px;background:linear-gradient(90deg,#a196ff var(--fill,50%),#42465c var(--fill,50%)) no-repeat center/100% 5px;height:22px;min-width:36px;padding:0;cursor:pointer}
+    dialog input[type=range]::-webkit-slider-thumb{appearance:none;border-radius:50%;background:white;border:3px solid #9688ff;width:16px;height:16px}
+    dialog input[type=range]::-moz-range-thumb{border-radius:50%;background:white;border:3px solid #9688ff;width:11px;height:11px}
+    progress::-webkit-progress-bar{background:#3a3e51;border-radius:8px}progress::-webkit-progress-value{background:#66debc;border-radius:8px}
+    @media(max-width:670px){
+      #playback[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;width:96vw;height:min(690px,92dvh)}
+      #playback>.row:first-child{padding:13px 16px}
+      #playback .tabs{grid-row:auto;flex-direction:row;padding:5px;margin:11px 14px 0;border-radius:12px;border:0}
+      #playback .tabs button{flex:1;padding:10px 0;justify-content:center;gap:5px;font-size:13px}
+      #playback section{padding:15px;gap:13px}
+      #playback .row{gap:6px;flex-wrap:wrap}
+      #playback #mic-controls{gap:9px}
+      #playback #mic-gain,#playback #volume{flex:1;min-width:44px}
+      #lobby .card,dialog#sound-panel{padding:19px 16px}
+      #room footer .row{gap:5px}footer button{font-size:13px;padding:10px 8px}
+      #home .empty h1{font-size:23px}
+      .empty .row{gap:10px;margin-top:20px}
+      .empty .row button{min-width:0;width:min(300px,93%);min-height:56px;padding:9px 13px}
+      .empty .row svg.glyph{width:36px;height:36px}
+      #home .empty p{max-width:290px;margin:auto}
+      #quick-options button,.choice-strip button{font-size:12px}
+    }
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  #chat-tools{padding:8px;color:#c3bfff}#chat-tools.muted{color:#f3c57b}
+    #chat-form #at-chat{padding:6px;color:#c7c2ff;font-size:18px;background:transparent}
+    #chat-form #draft{min-width:0}
+    #messages{position:relative;scrollbar-gutter:stable}
+    .chat-meta{display:flex;align-items:center;gap:9px;min-height:26px}.chat-meta b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.chat-meta small{color:#999db6;font-size:11px;flex-shrink:0}
+    #messages .message-menu{margin-left:auto;padding:5px 9px;font-size:11px;letter-spacing:1px;color:#989ebd;background:transparent}
+    #messages .message-menu:hover,#messages .locate-chat{color:#d3ccff;background:#353354}.removed-chat{color:#999db6;font-size:13px}
+    #messages .quote-chat,#compose-chat,#jump-chat{border-radius:8px;background:#2d2d47;color:#d1ccff;border:0;border-left:3px solid #9885ff;padding:6px 10px;font-size:13px;line-height:1.55}
+    #messages .quote-chat,#compose-label{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-bottom:4px}
+    #messages .quote-chat{margin-top:4px;text-align:left}
+    #compose-label{margin:0}#cancel-chat{padding:2px 6px;background:transparent;color:inherit}
+    #messages .mentioned{background:#372f263f;box-shadow:inset 3px 0 #ecc77e}
+    #messages .located{background:#333055;box-shadow:inset 3px 0 #9986ff}
+    #messages .locate-chat{margin-left:6px}#find-bar input{min-width:0}
+    @media(max-width:540px){#chat-form{gap:3px}#chat-form #draft{padding:4px}.chat-meta{gap:4px}#chat-tools{padding:5px}#messages p{padding-left:44px}}
+    #inbox-panel{width:min(530px,94vw);max-height:86dvh;overflow:auto;padding:21px;border:1px solid #37394e;border-radius:21px;color:var(--fg);background:#202231;box-shadow:0 26px 94px #06061388}
+    #inbox-panel h2{font-size:20px}
+    #inbox-panel small{display:block;font-size:13px;line-height:1.65;margin:8px 0;color:var(--sub)}
+    #inbox-panel button{font-size:13px;padding:9px 12px}
+    #inbox-panel .alert-pref{padding:11px 0 5px;border-top:1px solid #37394e;margin-top:8px}
+    #inbox-panel .alert-pref .row{min-height:34px}
+    #inbox-panel .alert-pref b{overflow-wrap:anywhere;color:#dddff1;font-size:15px}
+    #inbox-panel .alert-pref .row button{white-space:nowrap;padding:5px 9px;color:#bdb4ff}
+    #inbox-panel .alert-modes{display:grid;grid-template-columns:1fr 1.4fr .8fr;gap:4px;background:#141521;border-radius:12px;padding:4px;margin-top:6px}
+    #inbox-panel .alert-modes button{background:transparent;font-size:13px;color:#a9aec5;padding:10px 2px}
+    #inbox-panel .alert-modes button[aria-pressed=true]{background:#393653;color:#d4ceff}
+    #inbox-panel #inbox-read{margin-top:8px}
+    #inbox-panel #inbox-error{color:#ffc780}
+    #chat-tools[data-unread]{position:relative}
+    #chat-tools[data-unread]:after{content:"";width:7px;height:7px;position:absolute;right:2px;top:2px;border-radius:50%;background:#74dfc1}
+      #account-result{user-select:text;font-size:15px!important;opacity:1!important}
+      #takeover-row[hidden],#bind-row[hidden],#admin-field[hidden],#recovery-fields[hidden],#account-field[hidden],#access-panel [hidden]{display:none}
+    #access-panel label,#access-panel p,#channel-password label{display:block;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+    #access-panel .toggle{display:flex;align-items:center;gap:10px;font-size:14px}
+    #access-panel input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+    #access-panel p,.category{font-size:13px;line-height:1.55;opacity:.8}
+    .category{padding:12px 8px 4px;font-weight:700}
+    #access-panel .row,#channel-password .row{gap:10px;justify-content:flex-end}
+    #access-error{color:#ff929c}
+    #access-panel,#channel-password,#channel-layout{width:min(420px,94vw);max-height:90dvh;overflow:auto;padding:22px;background:var(--card);color:var(--fg);border:1px solid #37394e;border-radius:20px}
+    #channel-layout .row{justify-content:space-between;margin-bottom:15px}
+    #access-panel select,#access-panel input:not([type=checkbox]),#account-mode,#channel-password input,#channel-layout select,#channel-layout input{display:block;width:100%;padding:11px;margin:6px 0 15px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;font-size:15px}
+    #channel-layout small,#personal-scope{display:block;line-height:1.6;margin-bottom:14px}
+    #channel-layout [hidden]{display:none}
+    #layout-save{width:100%}
+    #channels .linked-text{display:block;margin-left:16px;max-width:calc(100% - 22px);color:var(--mint);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+    #channels .occupant.local-muted:after{content:'本机静音';color:#f5bd82;font-size:11px}
+    #members .local-muted .user-volume{color:#f5bd82}
+    #channels .channel small.topic{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+    #pad-panel{max-width:min(440px,92vw);padding:20px}
+    #pad-panel .row{justify-content:space-between;gap:8px;margin:10px 0}
+    #pad-panel small{display:block;line-height:1.65;margin:8px 0}
+    #pad-volume{flex:1}#pad-note{color:var(--mint)}
+    #pad-list button:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}
+    #pad-open[aria-pressed=true],#pad-stop{color:#ffb9bf;background:#542735}
+  </style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <aside class="nav">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.2" aria-hidden="true"><path d="M4 13v6m6-11v16m6-21v26m6-18v10m6-7v4"/></svg>
+        VoxTower
+      </div>
+
+      <nav><button id="new-server">连接服务器</button><button id="new-room">加入临时房</button></nav>
+      <h3>我的收藏</h3>
+      <div id="favorites"></div>
+      <small id="book-error" role="alert" hidden></small>
+      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V31</small></div></div>
+    </aside>
+    <div class="chat">
+      <header class="row"><button id="menu" class="mobile secondary" aria-label="服务器与收藏">☰</button><h2>聊天</h2><small>●　未连接</small></header>
+      <div class="empty">
+        <svg class="beacon" viewBox="0 0 440 208" fill="none" aria-hidden="true">
+          <defs>
+           <linearGradient id="moon" x2="0" y2="1"><stop stop-color="#e3dfff"/><stop offset=".46" stop-color="#ae9aff"/><stop offset="1" stop-color="#6555c9"/></linearGradient>
+           <linearGradient id="fog"><stop stop-color="#8179e8" stop-opacity="0"/><stop offset=".46" stop-color="#9982ff"/><stop offset="1" stop-color="#8179e8" stop-opacity="0"/></linearGradient>
+           <radialGradient id="sky"><stop stop-color="#8370fe" stop-opacity=".37"/><stop offset="1" stop-color="#6555e7" stop-opacity="0"/></radialGradient>
+           <linearGradient id="near" x2="0" y2="1"><stop stop-color="#363362"/><stop offset="1" stop-color="#181926"/></linearGradient>
+           <path id="star" d="M0-6 Q.6-.6 5 0 Q.6.6 0 6 Q-.6.6-5 0 Q-.6-.6 0-6" fill="#ddd7ff"/>
+           <path id="fir" d="M0 0 -5 13 -3 13 -8 22 -5 21 -10 31 10 31 5 21 8 22 3 13 5 13Z" fill="#24243f"/>
+          </defs>
+          <ellipse cx="220" cy="105" rx="201" ry="105" fill="url(#sky)"/>
+          <circle cx="220" cy="105" r="78" fill="url(#moon)"/>
+          <path d="M73 123A150 118 0 0 1 367 123M112 127A110 104 0 0 1 328 127" stroke="#8278db" stroke-opacity=".28" stroke-dasharray="3 6"/>
+          <g fill="#cdc8ff"><circle cx="115" cy="77" r="1.7"/><circle cx="339" cy="92" r="1.5"/><circle cx="283" cy="15" r="1.4"/><circle cx="77" cy="96" r="1"/><circle cx="386" cy="103" r="2"/><circle cx="128" cy="27" r="1.5"/></g>
+          <use href="#star" x="85" y="61"/><use href="#star" x="316" y="63"/><use href="#star" x="160" y="29"/>
+          <path d="M322 43 378 12M46 111l38-19" stroke="url(#fog)" stroke-width="1.6"/>
+          <path d="M86 107h110M240 91h115M13 146h119M305 147h126" stroke="url(#fog)" stroke-width="3" stroke-linecap="round"/>
+          <path fill="#6861b2" d="m50 155 65-32 23 6 39-32 52 42 47-33 46 21 31-5 47 39Z"/>
+          <path fill="#494682" d="m20 164 81-25 49 12 22-15 72-13 45 18 57-26 24 24 51 25Z"/>
+          <path fill="url(#near)" d="m0 168 75-17 27 5 52-24 46 9 58-4 27 16 31-3 45-12 79 30-89 8-42 13-89 9-94-11-58-13Z"/>
+          <g stroke="#302c5a" stroke-width="5" stroke-linejoin="round"><path d="M200 153 220 69 240 153M205 131l25-20h-20l24 20h-28l31 21h-34l30-21M220 69V53"/></g>
+          <circle cx="220" cy="61" r="9" fill="#373061"/><circle cx="220" cy="61" r="4.5" fill="#f6f4ff"/>
+          <path d="M207 49q-10 12 0 24M233 49q10 12 0 24M198 42q-16 19 0 38M242 42q16 19 0 38" stroke="#4d4388" stroke-width="3.7" stroke-linecap="round"/>
+          <use href="#fir" x="134" y="126"/><use href="#fir" x="314" y="130"/><use href="#fir" x="334" y="119"/>
+          <path fill="#202038" d="M65 169 134 154 168 160 201 148 243 147 301 163 340 155 381 170 220 188Z"/>
+          <path d="M126 174H315M158 181h120M203 188h47" stroke="url(#fog)" stroke-linecap="round" stroke-width="2"/>
+        </svg>
+        <h1>还没有连接服务器</h1>
+        <p>选择收藏的服务器，或用邀请链接加入临时房。</p>
+        <div class="row"><button id="open-server"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M4 3h16q1 0 1 1v5q0 1-1 1H4q-1 0-1-1V4q0-1 1-1ZM4 14h16q1 0 1 1v5q0 1-1 1H4q-1 0-1-1v-5q0-1 1-1ZM7 6.5h.1M7 17.5h.1"/></svg><span>常驻服务器<small>使用地址和密码连接</small></span></button><button class="secondary" id="open-room"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-2 2M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l2-2"/></svg><span>加入房间<small>粘贴临时邀请链接</small></span></button></div>
+        <button class="mobile" id="open-favorites">☆ 我的收藏</button>
+      </div>
+      <div class="idle row"><span>＋　连接后即可发送消息</span><span>➤</span></div>
+    </div>
+  </section>
+  <div id="lobby" hidden>
+    <section class="card" role="dialog" aria-modal="true" aria-labelledby="entry-title">
+      <div class="row"><h2 id="entry-title">加入语音房</h2><span class="build">Web V31</span><button id="dismiss" aria-label="关闭">×</button></div>
+      <div id="kinds"><button type="button" id="temporary" aria-pressed="true">临时房</button><button type="button" id="permanent" aria-pressed="false">常驻服务器</button></div>
+      <form id="entry" autocomplete="off">
+        <label class="field">你的昵称<input id="nick" placeholder="输入昵称" maxlength="48" required></label>
+        <div id="station-form" hidden>
+          <label class="field">服务器地址<input id="server" inputmode="url" spellcheck="false" autocapitalize="none" placeholder="https://voice.example.com"></label>
+          <div class="row"><select id="saved" aria-label="我的服务器"></select><button id="star" type="button" class="secondary">收藏</button></div>
+          <div id="secrets">
+            <label class="field">登录方式 · 昵称即用户名<select id="account-mode"><option value="guest">游客昵称</option><option value="login">账号登录</option><option value="register">注册账号</option><option value="recover">找回密码</option></select></label>
+            <label class="field" id="account-field" hidden><span id="secret-title">个人密码 · 至少 8 个字符</span><input type="password" id="account-secret" autocomplete="off"></label>
+            <div id="recovery-fields" hidden><label class="field">确认新密码<input id="account-repeat" type="password" autocomplete="off"></label><label class="field">恢复码或管理员临时码<input id="recovery-code" type="password" autocomplete="off"></label></div>
+            <label class="field">服务器密码<input type="password" id="password" autocomplete="off"></label>
+            <label class="field" id="admin-field">管理员密钥（可选）<input type="password" id="admin-key" autocomplete="off"></label>
+            <label id="takeover-row" class="row switch" hidden><span>在此设备接替登录<small>断开旧设备的通话，新设备需手动加入语音。仅本次有效。</small></span><input type="checkbox" id="takeover"></label>
+            <label id="bind-row" class="row switch" hidden><span>将管理员权限绑定到此账号<small>只给自己的账号绑定，其他设备登录也有管理权限</small></span><input type="checkbox" id="bind-admin" checked></label>
+            <label class="row switch"><span><span id="remember-title">收藏并记住服务器密码</span><small>仅限此浏览器，管理员密钥不保存</small></span><input type="checkbox" id="remember"></label>
+          </div>
+        </div>
+        <label id="invite-label" class="field">完整邀请链接<input id="link" type="text" inputmode="url" spellcheck="false" autocapitalize="none" placeholder="粘贴房主分享的链接" required></label>
+        <small id="site">请使用 Windows 桌面版创建的邀请。</small>
+        <button type="button" id="sponsor-invite" class="secondary" hidden>使用 WSRYHC 公益站邀请码</button>
+        <button type="button" id="preview-room" class="secondary" hidden>查看房间预览</button>
+        <small id="preview-info" role="status" style="white-space:pre-line;overflow-wrap:anywhere;color:#bdb5ff" hidden></small>
+        <button type="button" id="probe" class="secondary" hidden>检测公网连接</button>
+        <small id="probe-info" role="status" hidden></small>
+        <label class="row switch">
+          <span>使用麦克风<small id="mode">入房时保持静音</small></span>
+          <input id="mic" type="checkbox" role="switch" checked>
+        </label>
+        <div id="quick-panel">
+          <strong>麦克风声音模式</strong>
+          <div id="quick-options" role="group" aria-label="声音模式">
+            <button type="button" class="secondary" id="quick-clear" aria-pressed="true"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M8 5a4 4 0 018 0v6a4 4 0 01-8 0ZM5 10v1a7 7 0 0014 0v-1M12 18v4M9 22h6"/></svg>清晰人声</button>
+            <button type="button" class="secondary" id="quick-headset" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 16v-5a9 9 0 0118 0v5M3 14a2 2 0 012-2h3v8H5a2 2 0 01-2-2ZM21 14a2 2 0 00-2-2h-3v8h3a2 2 0 002-2Z"/></svg>耳机原声</button>
+            <button type="button" class="secondary" id="quick-noise" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 10v4m4-9v14m5-17v20m5-15v10m4-7v4"/></svg>环境降噪</button>
+          </div>
+          <small id="quick-info"></small>
+          <button type="button" class="secondary" id="setup">麦克风设置与试音</button>
+        </div>
+        <p id="error" class="warning" role="alert" hidden></p>
+        <button id="join" disabled>正在准备连接…</button>
+        <p id="privacy" class="privacy">仅直连 · 成员可能看到彼此的公网 IP。<br>不使用中继，部分网络可能无法互通。</p>
+      </form>
+      <noscript>请在浏览器中启用 JavaScript 后重新加载。</noscript>
+      <div id="wait" hidden><p id="status" role="status"></p><button id="cancel">取消</button></div>
+    </section>
+  </div>
+  <section class="card" id="room" hidden>
+    <aside class="nav"><div class="brand">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.2" aria-hidden="true"><path d="M4 13v6m6-11v16m6-21v26m6-18v10m6-7v4"/></svg>
+        VoxTower
+      </div>
+<h2 id="room-title"></h2><div id="channels" hidden></div><small id="room-origin"></small></aside>
+    <div class="chat">
+      <header class="row"><button class="secondary mobile" id="channel-menu" aria-label="频道">☰</button><h2 id="chat-title"></h2><button class="secondary" id="chat-tools" aria-label="聊天工具" title="聊天工具"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button><button class="secondary" id="mixer">设置</button><button class="secondary mobile" id="people-menu">成员</button></header>
+      <p id="notice" class="warning" hidden></p>
+      <div id="audio-output"></div>
+      <div class="row" id="find-bar" hidden><input id="find-chat" type="search" maxlength="100" placeholder="搜索当前频道的内容或昵称" aria-label="搜索消息"><button class="secondary" id="find-close">关闭</button></div>
+      <button id="jump-chat" hidden></button>
+      <div id="messages" role="log" aria-live="polite"></div>
+      <div id="transfer-bar" class="row" hidden><span id="transfer-label" role="status" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button type="button" id="transfer-pause" class="secondary">暂停</button><button type="button" id="transfer-stop" class="secondary">取消传输</button></div>
+      <div id="compose-chat" class="row" hidden><span id="compose-label"></span><button id="cancel-chat" aria-label="取消回复或编辑">×</button></div>
+      <form class="row" id="chat-form" autocomplete="off">
+        <button id="attach" aria-label="发送附件" type="button" class="secondary" title="上传图片或文件" hidden>附件</button>
+        <input type="file" id="file" hidden>
+        <button type="button" id="at-chat" class="secondary" aria-label="提及成员" title="提及成员">@</button>
+        <input id="draft" maxlength="1000" aria-label="临时消息" placeholder="等待成员连接" disabled>
+        <button id="send" disabled>发送</button>
+      </form>
+    </div>
+    <aside class="people"><h2>在线成员</h2><small id="count"></small><ul id="members"></ul></aside>
+    <footer class="row"><small id="summary"></small><div class="row" style="flex-wrap:wrap"><button class="secondary" id="pad-open" title="音效板与标签页声音">音效板</button><button class="secondary" id="speaker" title="扬声器静音切换">扬声器</button><button id="ptt" title="按住按钮或前台 F8 发言" class="secondary" aria-pressed="false">按住说话</button><button id="mute">开麦</button><button id="leave">离开</button></div></footer>
+  </section>
+</main>
+<dialog id="access-panel" aria-labelledby="access-title">
+  <h3 id="access-title">权限管理</h3><div id="access-fields"></div><p id="access-error" role="alert" hidden></p>
+  <div class="row"><button id="access-close" class="secondary">关闭</button><button id="access-save">保存</button></div>
+</dialog>
+<dialog id="channel-password" aria-labelledby="unlock-title"><h3 id="unlock-title">进入频道</h3>
+  <form method="dialog"><label>频道密码<input required id="unlock-secret" autocomplete="off" type="password"></label>
+  <div class="row"><button class="secondary" value="cancel" formnovalidate>取消</button><button value="ok" id="unlock-submit">进入</button></div></form>
+</dialog>
+<dialog id="channel-layout" aria-labelledby="layout-heading">
+  <div class="row"><h2 id="layout-heading">整理频道</h2><button class="secondary" id="layout-cancel">取消</button></div>
+  <label>频道<select id="layout-channel"></select></label>
+  <label>显示位置<select id="layout-position"></select></label>
+  <label id="layout-topic-row">文字频道说明<input id="layout-topic" maxlength="96" placeholder="在频道名称下显示，最多 96 字"></label>
+  <label id="layout-link-row">关联文字频道<select id="layout-link"></select></label>
+  <small>默认频道固定在首位。关联后成员可在语音频道下点击文字频道快捷入口。</small>
+  <button id="layout-save">保存</button>
+</dialog>
+<dialog id="voice-editor" aria-labelledby="voice-heading">
+  <div class="row"><h2 id="voice-heading">新建语音频道</h2><button id="voice-cancel" class="secondary">取消</button></div>
+  <label class="field">频道名称<input id="voice-name" maxlength="24" placeholder="例如：周末组队" autocomplete="off"></label>
+  <label class="field">人数上限<select id="voice-capacity"></select></label>
+  <label class="switch"><span>广播频道<small>管理员和获授权的身份组可发言，其他成员只能收听</small></span><input type="checkbox" id="voice-broadcast"></label>
+  <label class="switch" id="temporary-row"><span>临时频道<small>创建后静音加入，最后一人离开即删除</small></span><input type="checkbox" id="voice-temporary"></label>
+  <p id="voice-error" role="alert" hidden></p>
+  <div class="row"><button id="voice-delete">删除频道</button><button id="voice-save" style="margin-left:auto">保存</button></div>
+</dialog>
+<dialog id="pad-panel" aria-labelledby="pad-title">
+  <div class="row"><h2 id="pad-title">音效板</h2><button class="secondary" id="pad-close">完成</button></div>
+  <small>音效随麦克风发到当前频道，静音或切换频道会停止。导入的音效仅当前页面可用。</small>
+  <label class="row">混入音量<input id="pad-volume" type="range" min="0" max="100" value="35"><output id="pad-value">35%</output></label>
+  <button id="pad-tab">分享一个标签页的声音</button>
+  <small>请选择其他标签页并勾选共享音频。浏览器会请求画面权限，VoxTower 只发送声音。分享浏览器声音请使用耳机。</small>
+  <div class="row"><strong>本页音效</strong><button id="pad-import" class="secondary">导入 WAV 或音效包</button></div>
+  <input id="pad-file" type="file" hidden accept=".wav,audio/wav,.voxpack">
+  <small>最长 15 秒 · 16 位 PCM · 最多 12 项</small>
+  <div id="pad-list"></div>
+  <button id="pad-stop" hidden>停止发送</button>
+  <small id="pad-note" role="status"></small>
+</dialog>
+<dialog id="playback" aria-labelledby="settings-title">
+   <div class="row"><h2 id="settings-title">设置</h2><button class="secondary" id="close-settings">关闭</button></div>
+   <div class="tabs"><button class="secondary" data-tab="0"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M8 5a4 4 0 018 0v6a4 4 0 01-8 0ZM5 10v1a7 7 0 0014 0v-1M12 18v4M9 22h6"/></svg>输入</button><button class="secondary" data-tab="1"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 16v-5a9 9 0 0118 0v5M3 14a2 2 0 012-2h3v8H5a2 2 0 01-2-2ZM21 14a2 2 0 00-2-2h-3v8h3a2 2 0 002-2Z"/></svg>输出</button><button class="secondary" data-tab="2"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M2 6h20v13H2ZM6 10h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8"/></svg>快捷键</button></div>
+   <section id="setting-0">
+     <button id="room-setup" class="secondary">输入设备、声音模式与试音</button>
+     <small id="listen-hint" hidden>仅收听时不可使用输入设置。</small>
+             <div id="mic-controls" hidden>
+          <label class="field">本地 AI 降噪<select hidden id="noise-mode"><option value="0">关闭 · 保留原声音模式</option><option value="1">自动 · 按设备性能选择</option><option value="2">开启 · RNNoise</option></select></label>
+<div class="choice-strip" role="group" aria-label="本地 AI 降噪" id="noise-choices"><button type="button" class="secondary" data-value="0" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 2v9M6 5a9 9 0 1012 0"/></svg>关闭</button><button type="button" class="secondary" data-value="1" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3ZM19 2v5m-2.5-2.5h5"/></svg>自动</button><button type="button" class="secondary" data-value="2" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 10v4m4-9v14m5-17v20m5-15v10m4-7v4"/></svg>开启</button></div>
+          <small id="noise-status">本机处理，自动模式先测算性能。</small><label class="row switch"><span>语音感应<small>开麦后按持续声音自动放行，过滤短促点击</small></span><input type="checkbox" id="gate"></label>
+          <label class="row">感应门限 <output id="threshold-value">−46 dBFS</output></label>
+          <input id="threshold" type="range" min="-60" max="-24" step="1" value="-46">
+          <small>向右调更难触发，轻声被截断时向左调。</small>
+          <div class="row"><label for="mic-gain">麦克风增益</label><input id="mic-gain" type="range" min="0" max="1000" step="25" value="100"><output id="gain-label" for="mic-gain">100%</output><button type="button" class="reset secondary" id="reset-gain" aria-label="复位麦克风增益">复位</button></div>
+          <small class="row">发送电平<progress id="send-level" max="60" value="0"></progress><span id="send-text">已静音</span></small>
+          <small id="gain-error" role="alert" class="warning" hidden></small>
+        </div>
+
+     <label class="row switch">弱网自动降低语音码率<input type="checkbox" id="adaptive"></label><small>默认关闭。附件遇到弱网仍会降速。</small>
+     <label class="row switch">按住说话<input type="checkbox" id="push-option"></label>
+   </section>
+   <section id="setting-1" hidden>
+             <div class="row" id="output-row" hidden>
+          <label for="output-device">输出设备</label>
+          <select id="output-device"><option value="">系统默认</option></select>
+          <button class="reset secondary" type="button" id="refresh-output">刷新</button>
+        </div>
+        <small class="warning" id="output-warning" role="status" hidden></small>
+
+             <div class="row"><label for="volume">收听音量</label><input id="volume" type="range" min="0" max="300" step="10" value="100"><output id="volume-label" for="volume">100%</output><button type="button" class="reset secondary" id="reset-volume" aria-label="复位收听音量">复位</button></div>
+        <small class="row">接收电平<progress id="level" max="60" value="0"></progress><span id="level-text">等待声音</span></small>
+        <small id="volume-error" role="alert" class="warning" hidden></small>
+
+     <label class="row switch">关闭扬声器<input type="checkbox" id="deaf"></label>
+   </section>
+   <section id="setting-2" hidden>
+     <small>网页获得焦点时生效。部分组合键可能被浏览器保留。</small>
+     <label class="field">按住说话<select id="key-0"></select></label><label class="field">麦克风静音切换<select id="key-1"></select></label><label class="field">扬声器静音切换<select id="key-2"></select></label>
+     <small>音效键仅在网页有焦点且已开麦时生效，按本页音效列表顺序播放。</small>
+     <label class="field">音效 1<select id="key-3"></select></label><label class="field">音效 2<select id="key-4"></select></label><label class="field">音效 3<select id="key-5"></select></label><label class="field">音效 4<select id="key-6"></select></label>
+     <button id="reset-keys" class="secondary">恢复默认</button>
+   </section>
+   <p class="warning" id="settings-note" hidden></p>
+ </dialog>
+ <dialog id="inbox-panel" aria-labelledby="inbox-heading">
+  <div class="row"><h2 id="inbox-heading">未读与提醒</h2><button class="secondary" id="inbox-close">完成</button></div>
+  <small id="inbox-note"></small>
+  <label class="row switch">后台系统提醒<input type="checkbox" id="notify-system"></label>
+  <small>仅在网页连接且处于后台时提醒，不显示昵称和正文。</small>
+  <small role="status" id="inbox-error" hidden></small>
+  <div id="alert-list"></div>
+  <small>其他频道按 @ 提及提醒。打开频道时会根据保留记录核对未读。静音不影响语音和戳一戳。</small>
+  <button class="secondary" id="inbox-read">全部已读</button>
+ </dialog>
+ <dialog id="member-tools"><div class="row"><h2 id="target-name"></h2><button class="secondary" id="member-close">关闭</button></div><div id="actions"></div><div id="details"></div></dialog>
+
+ <div id="poke" role="alert" hidden><strong id="poke-who"></strong><p id="poke-body"></p><button id="poke-dismiss" class="secondary">知道了</button></div>
+<dialog id="volume-panel" aria-labelledby="volume-name">
+  <h2 id="volume-name"></h2>
+  <label for="personal" class="row">本机收听音量 <output id="volume-value"></output></label>
+  <input id="personal" type="range" min="0" max="100" step="5">
+  <small id="personal-scope"></small>
+  <div class="row" style="flex-wrap:wrap"><button class="secondary" id="personal-reset">复位</button><button class="secondary" id="personal-mute">静音</button><button class="secondary" id="volume-cancel">取消</button><button id="volume-save">确定</button></div>
+</dialog>
+<dialog id="confirm-upload" aria-labelledby="upload-title">
+  <h2 id="upload-title">发送附件？</h2>
+  <img id="upload-image" style="max-width:100%;height:144px;object-fit:contain;width:100%;margin-top:12px;border-radius:10px" alt="本地图片预览" hidden>
+  <p id="upload-detail"></p>
+  <div class="row"><button id="upload-cancel" class="secondary">取消</button><button id="upload-confirm">发送</button></div>
+</dialog>
+<dialog id="picture" aria-labelledby="picture-name">
+  <h2 id="picture-name"></h2>
+  <img id="picture-image" alt="">
+  <div class="row"><button id="picture-close" class="secondary">关闭</button><button id="picture-save">保存图片</button></div>
+</dialog>
+<dialog id="sound-panel" aria-labelledby="sound-title">
+  <h2 id="sound-title">麦克风设置</h2>
+  <label class="field">声音模式
+    <select hidden id="profile">
+      <option value="clear">清晰人声</option>
+      <option value="headset">耳机原声</option>
+      <option value="noise">环境降噪</option>
+    </select>
+  </label>
+<div class="choice-strip" role="group" aria-label="声音模式" id="profile-choices"><button type="button" class="secondary" data-value="clear" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M8 5a4 4 0 018 0v6a4 4 0 01-8 0ZM5 10v1a7 7 0 0014 0v-1M12 18v4M9 22h6"/></svg>清晰人声</button><button type="button" class="secondary" data-value="headset" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 16v-5a9 9 0 0118 0v5M3 14a2 2 0 012-2h3v8H5a2 2 0 01-2-2ZM21 14a2 2 0 00-2-2h-3v8h3a2 2 0 002-2Z"/></svg>耳机原声</button><button type="button" class="secondary" data-value="noise" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 10v4m4-9v14m5-17v20m5-15v10m4-7v4"/></svg>环境降噪</button></div>
+  <small id="profile-info"></small>
+  <label class="field">输入设备<select id="input-device"><option value="">系统默认麦克风</option></select></label>
+  <small id="device-info">点击获取设备时会请求麦克风权限。</small>
+  <div id="preview">
+    <div class="row">
+      <button class="secondary" id="devices">获取设备</button>
+      <button class="secondary" id="record">试录 4 秒</button>
+    </div>
+    <small id="sound-status" role="status">试音只在本机回放，关闭设置后清除。</small>
+    <audio id="sample" controls hidden></audio>
+  </div>
+  <small id="actual"></small>
+  <p id="sound-error" class="warning" role="alert" hidden></p>
+  <div class="row"><button class="secondary" id="discard">取消</button><button id="apply">应用</button></div>
+</dialog>
+<script>
+  let activeChatAlert;
+  window.voxAllowAlerts=async()=>{
+    if(!isSecureContext||!('Notification' in window))return false;
+    if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted')return false;
+    return true;
+  };
+  window.voxChatAlert=kind=>{
+    activeChatAlert?.close();
+    activeChatAlert=null;
+    if(!kind || !document.hidden)return;
+    const alert=new Notification('VoxTower',{body:kind===2?'有人提及或回复了你':'收到新的聊天消息',tag:'voxtower-chat',silent:true});
+    alert.onclick=()=>{window.focus();alert.close()};
+    activeChatAlert=alert;
+  };
+  // Credentials never leave this origin. Persist the non-exportable key as a
+  // structured clone, never serialize a password or a key into localStorage.
+  let vaultDb;
+  async function vaultDbOpen(){
+    if(!vaultDb) vaultDb=new Promise((resolve,reject)=>{
+      const req=indexedDB.open('voxtower.login',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('sites');
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    });
+    return vaultDb;
+  }
+  window.voxCredential=async (op,site,nick,password)=>{
+    if(site!==location.origin || !isSecureContext)throw Error('origin');
+    const db=await vaultDbOpen();
+    const call=(method,record)=>new Promise((resolve,reject)=>{
+      const tx=db.transaction('sites',method==='get'?'readonly':'readwrite');
+      const store=tx.objectStore('sites');
+      const request=method==='put'?store.put(record,site):store[method](site);
+      tx.oncomplete=()=>resolve(request.result);
+      tx.onabort=()=>reject(tx.error);
+    });
+    if(op==='delete'){await call('delete');return '';}
+    const enc=new TextEncoder(), additionalData=enc.encode(site);
+    if(op==='save'){
+      const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData},key,enc.encode(JSON.stringify([nick,password])));
+      await call('put',{key,iv,cipher});
+      return '';
+    }
+    const record=await call('get');
+    if(!record)return '';
+    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:record.iv,additionalData},record.key,record.cipher);
+    return new TextDecoder().decode(raw);
+  };
+  // Per-context processor. Work in the capture graph, not on a UI timer.
+  const gateModules=new WeakMap();
+  // Probe a separate instance with synthetic samples. No microphone data leaves the graph.
+  async function probeNoise(mode){
+    const raw=Uint8Array.from(atob(window.voxModel),c=>c.charCodeAt(0));
+    const bytes=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const module=await WebAssembly.compile(bytes);
+    const url=URL.createObjectURL(new Blob([`onmessage=({data})=>{
+      const e=new WebAssembly.Instance(data,{env:Math}).exports;
+      const a=new Float32Array(e.memory.buffer,e.init(),480);
+      let start;
+      for(let j=0;j<40;j++){
+        if(j===8)start=performance.now();
+        for(let i=0;i<a.length;i++)a[i]=((i*941+j*313)%2000)-1000;
+        e.process();
+      }
+      postMessage((performance.now()-start)/32);
+    }`],{type:'text/javascript'}));
+    let worker,timeout;
+    try{
+      worker=new Worker(url);
+      const ms=await new Promise((resolve,reject)=>{
+        timeout=setTimeout(()=>reject(Error('probe timeout')),3500);
+        worker.onmessage=e=>resolve(e.data);worker.onerror=reject;
+        worker.postMessage(module);
+      });
+      const ok=mode===2||ms<=2;
+      byId('noise-status').textContent=(ok?'RNNoise 已启用':'已自动回退')+' · 测试每 10 ms 耗时 '+ms.toFixed(2)+' ms';
+      return ok?module:null;
+    }finally{clearTimeout(timeout);worker?.terminate();URL.revokeObjectURL(url)}
+  }
+  window.voxGate=async (ctx,gated,mode)=>{
+    let module=null;
+    if(mode){
+      try{
+        if(ctx.sampleRate!==48000 || !ctx.audioWorklet)throw Error();
+        module=await probeNoise(mode);
+      }catch(_){byId('noise-status').textContent='此环境无法启动 AI，沿用原声音模式。'}
+      if(!module&&!gated)return null;
+    }
+    if(!gateModules.has(ctx)){
+      const code=`class VoiceGate extends AudioWorkletProcessor{
+        constructor({processorOptions:o}){
+          super();this.gated=o.gated;
+          if(o.module){
+            this.e=new WebAssembly.Instance(o.module,{env:Math}).exports;
+            this.frame=new Float32Array(this.e.memory.buffer,this.e.init(),480);
+            this.pos=0;
+          }
+          this.hold=0;this.env=0;this.run=0;this.threshold=.005;
+          this.port.onmessage=({data})=>{
+            if(data==='stop'){this.done=true;this.e=this.frame=null;this.port.close();return}
+            if(typeof data==='boolean'){
+              if(data&&!this.paused){
+                this.e?.reset();this.pos=this.env=this.run=this.hold=0;
+              }
+              this.paused=data;return;
+            }
+            this.threshold=Math.pow(10,data/20);
+          }
+        }
+        process(inputs,outputs){
+          if(this.done)return false;
+          if(this.paused)return true;
+          const channels=inputs[0],dst=outputs[0];
+          let x=channels[0];
+          if(!x)return true;
+          if(this.e){
+            const out=dst[0];
+            for(let i=0;i<x.length;i++){
+              out[i]=this.frame[this.pos]/32768;
+              this.frame[this.pos++]=x[i]*32768;
+              if(this.pos===480){this.e.process();this.pos=0;}
+            }
+            x=out;
+            if(!this.gated)return true;
+          }
+          let power=0,top=0,cross=0;
+          for(let i=0;i<x.length;i++){
+            power+=x[i]*x[i];top=Math.max(top,Math.abs(x[i]));
+            if(i&&((x[i]<0)!==(x[i-1]<0)))cross++;
+          }
+          const energy=power/x.length;
+          const voiced=energy>=this.threshold*this.threshold && top*top<36*energy && cross<x.length*.4;
+          this.run=voiced?this.run+x.length:0;
+          if(this.run>=sampleRate*.026 || (voiced&&this.hold>0))this.hold=sampleRate*.22;
+          const target=this.hold>0?1:0;
+          this.hold=Math.max(0,this.hold-x.length);
+          const step=(target-this.env)*Math.min(1,x.length/(sampleRate*(target>this.env ? .005 : .06)))/x.length;
+          for(let i=0;i<x.length;i++){
+            this.env+=step;
+            for(let c=0;c<dst.length;c++)dst[c][i]=x[i]*this.env;
+          }
+          if(this.env<.001)this.env=0;
+          return true;
+        }
+      }
+      registerProcessor('vox-gate',VoiceGate)`;
+      const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+      gateModules.set(ctx,ctx.audioWorklet.addModule(url).finally(()=>URL.revokeObjectURL(url)));
+    }
+    await gateModules.get(ctx);
+    return new AudioWorkletNode(ctx,'vox-gate',{outputChannelCount:[1],channelCount:1,channelCountMode:'explicit',processorOptions:{gated,module}});
+  };
+  const byId=id=>document.getElementById(id);
+  // Keep the actual device and DSP event handlers as the single change path.
+  for(const [id,group] of [['profile','profile-choices'],['noise-mode','noise-choices']]){
+    const input=byId(id), choices=byId(group).querySelectorAll('button');
+    const sync=()=>choices.forEach(b=>{
+      b.setAttribute('aria-pressed',String(input.value===b.dataset.value));
+      b.disabled=input.disabled;
+    });
+    for(const b of choices)b.onclick=()=>{
+      if(input.disabled || input.value===b.dataset.value)return;
+      input.value=b.dataset.value;
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+      sync();
+    };
+    input.addEventListener('change',sync);
+    const watch=new MutationObserver(sync);
+    watch.observe(input,{attributes:true,attributeFilter:['disabled']});
+    watch.observe(input.closest('dialog'),{attributes:true,attributeFilter:['open']});
+    sync();
+  }
+  for(const slider of document.querySelectorAll('input[type=range]')){
+    const paint=()=>slider.style.setProperty('--fill',100*(Number(slider.value)-Number(slider.min))/(Number(slider.max)-Number(slider.min))+'%');
+    slider.addEventListener('input',paint);
+    const observer=new MutationObserver(paint);
+    const display=slider.id==='personal'?'volume-value':slider.id==='threshold'?'threshold-value':slider.id==='mic-gain'?'gain-label':'volume-label';
+    observer.observe(byId(display),{childList:true,characterData:true,subtree:true});
+    observer.observe(slider.closest('dialog'),{attributes:true,attributeFilter:['open']});
+    paint();
+  }
+  const hideDrawers=()=>{byId('home').classList.remove('drawer');byId('room').classList.remove('drawer','people-open')};
+  for(const [id,parent,cls] of [['menu','home','drawer'],['open-favorites','home','drawer'],['channel-menu','room','drawer'],['people-menu','room','people-open']]){
+    byId(id).onclick=()=>byId(parent).classList.add(cls);
+  }
+  document.addEventListener('click',e=>{
+    if(document.querySelector('.drawer,.people-open')&&!e.target.closest('aside,.mobile,dialog')){
+      hideDrawers();e.stopPropagation();e.preventDefault();
+    }
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      hideDrawers();
+      if(!document.querySelector('dialog[open]:not(#playback)'))byId('playback').close();
+      if(!document.querySelector('dialog[open]')&&!byId('lobby').hidden&&!byId('entry').hidden)byId('dismiss').click();
+    }
+  });
+  const tabs=[...document.querySelectorAll('[data-tab]')];
+  for(const tab of tabs)tab.onclick=()=>tabs.forEach(t=>{
+    const active=t===tab;
+    t.setAttribute('aria-selected',String(active));byId('setting-'+t.dataset.tab).hidden=!active;
+  });
+  tabs[0].click();
+  byId('mixer').onclick=()=>byId('playback').showModal();
+  byId('close-settings').onclick=()=>byId('playback').close();
+  window.voxPause=(node,muted)=>node.port.postMessage(muted);
+  window.voxDispose=node=>{node.port.postMessage('stop');node.disconnect();node.port.close()};
+  window.voxThreshold=(node,value)=>node.port.postMessage(value);
+  byId('channels').addEventListener('click',e=>{if(e.target.closest('.channel'))hideDrawers();});
+  // Do this before loading client code. The invite must stay out of HTTP URLs.
+  if (location.hash.startsWith('#invite=')) {
+    document.getElementById('link').value = location.href;
+    history.replaceState(null, '', location.pathname);
+  }
+</script>
+<script defer src="flutter_bootstrap.js" onerror="document.getElementById('join').textContent='连接程序加载失败，请刷新'"></script>
+</body>
+</html>

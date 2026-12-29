@@ -1,0 +1,65 @@
+[CmdletBinding()]
+param([switch]$SkipBuild)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$binary = "$root\dist\voxtower-core-linux-amd64"
+New-Item -ItemType Directory -Force -Path "$root\dist" | Out-Null
+if (-not $SkipBuild) {
+    & "$PSScriptRoot\Build-Web.ps1"
+    $go = Join-Path $root '.tools\go\bin\go.exe'
+    if (!(Test-Path -LiteralPath $go)) { $go = 'go' }
+    $prev = $env:GOOS,$env:GOARCH,$env:CGO_ENABLED
+    Push-Location "$root\server\core"
+    try {
+        & $go test -buildvcs=false ./...
+        if ($LASTEXITCODE) { throw 'Go tests failed' }
+        $env:GOOS='windows'
+        $env:GOARCH='amd64'
+        $env:CGO_ENABLED='0'
+        & $go build -trimpath -ldflags '-s -w' -buildvcs=false -o "$root\dist\voxtower-core.exe" .
+        if ($LASTEXITCODE) { throw 'Windows server build failed' }
+        $env:GOOS='linux'
+        $env:GOARCH='amd64'
+        $env:CGO_ENABLED='0'
+        & $go build -buildvcs=false -trimpath -ldflags '-s -w' -o $binary .
+        if ($LASTEXITCODE) { throw 'Linux build failed' }
+    } finally {
+        $env:GOOS,$env:GOARCH,$env:CGO_ENABLED = $prev
+        Pop-Location
+    }
+}
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zipPath = "$root\dist\VoxTower-Baota-linux-amd64.zip"
+$assets = [ordered]@{
+    'LICENSE' = "$root\LICENSE"
+    'voxtower-core' = $binary
+    'web/index.html' = "$root\apps\client\build\site\index.html"
+    'web/voxtower.js' = "$root\apps\client\build\site\voxtower.js"
+}
+$assets['README.md']="$root\deploy\SELF-HOSTING.md"
+foreach ($name in 'install.sh','update.sh','voxtower.service','voxtower-temporary.service','nginx.conf') {
+    $assets[$name] = "$root\deploy\baota\$name"
+}
+function Write-VoxTowerServerZip($assets, $zipPath) {
+$stream = [IO.File]::Create("$zipPath.tmp")
+try {
+    $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($name in $assets.Keys) {
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $assets[$name], $name) | Out-Null
+        }
+    } finally { $zip.Dispose() }
+} finally { $stream.Dispose() }
+Move-Item -LiteralPath "$zipPath.tmp" -Destination $zipPath -Force
+Write-Output "Server bundle: $zipPath"
+}
+Write-VoxTowerServerZip $assets $zipPath
+$win = [ordered]@{
+    'voxtower-core.exe'="$root\dist\voxtower-core.exe"
+    'Start-Server.ps1'="$root\deploy\windows\Start-Server.ps1"
+}
+foreach ($name in 'LICENSE','web/index.html','web/voxtower.js','nginx.conf','README.md'){ $win[$name]=$assets[$name] }
+Write-VoxTowerServerZip $win "$root\dist\VoxTower-Server-Windows-x64.zip"
+$webZip = "$root\dist\VoxTower-Web-V31.zip"
+Compress-Archive -LiteralPath $assets['LICENSE'],$assets['web/voxtower.js'],$assets['web/index.html'] -DestinationPath $webZip -Force
+Write-Output "Web bundle: $webZip"

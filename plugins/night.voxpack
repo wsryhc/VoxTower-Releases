@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "kind": "theme",
+  "name": "暮色紫",
+  "data": {
+    "background": "#181427",
+    "panel": "#28203e",
+    "accent": "#c6acff"
+  }
+}

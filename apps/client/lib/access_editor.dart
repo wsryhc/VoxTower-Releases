@@ -1,0 +1,691 @@
+part of 'session.dart';
+
+// Stored only inside the existing per-origin protected credential.
+abstract final class SavedLogin {
+  static const _prefix = '\u0000vt22:';
+  static String pack(String server, String secret) =>
+      secret.isEmpty ? server : _prefix + jsonEncode([server, secret]);
+  static (String, String) unpack(String raw) {
+    if (!raw.startsWith(_prefix)) return (raw, '');
+    final pair = List<String>.from(jsonDecode(raw.substring(_prefix.length)));
+    return (pair.first, pair.last);
+  }
+}
+
+String memberTag(Map m) {
+  if (m['admin'] == true) return '管理员 · ';
+  if (m['registered'] != true) return '';
+  final group = m['group'] as String? ?? '';
+  return group.isEmpty ? '已注册 · ' : '$group · ';
+}
+
+class AccessField {
+  final String id, label;
+  bool get sensitive =>
+      const {'current', 'secret', 'repeat', 'adminKey'}.contains(id);
+  final Map<String, String>? choices;
+  String value;
+  bool? checked;
+  AccessField(
+    this.id,
+    this.label, {
+    this.value = '',
+    this.checked,
+    this.choices,
+  });
+}
+
+// Native and web share the same form, validation and wire messages.
+class AccessEditor {
+  final Station node;
+  final Map<String, dynamic> data;
+  final bool personal;
+  AccessEditor(this.node, this.data, {this.personal = false}) {
+    select(personal ? options.keys.first : 'access');
+  }
+  static const actions = {
+    'access': '频道分类与访问',
+    'group': '创建或编辑身份组',
+    'assign': '分配身份组',
+    'dropGroup': '删除身份组',
+    'ban': '封禁成员',
+    'unban': '封禁列表与解封',
+    'audit': '操作日志',
+  };
+  static const management = {
+    'overview': '服务器概览',
+    'traffic': '语音流量日报',
+    'previewRole': '身份组权限预览',
+    'unbind': '管理员绑定与解除',
+    'archive': '归档频道',
+    'restore': '恢复归档频道',
+    'content': '聊天与附件保留',
+  };
+  static const nodeActions = {
+    'nodeTraffic': '协调站流量与限流',
+    'community': '公益开房开关',
+    'hostSecret': '修改私人开房密钥',
+    'serverPassword': '修改常驻服进入密码',
+  };
+  static const accountActions = {
+    'policy': '游客与注册设置',
+    'issue': '签发临时恢复码',
+    'revoke': '撤销临时恢复码',
+  };
+  Map<String, String> get options => personal
+      ? node.registered
+            ? {
+                'change': '修改个人密码',
+                'backup': node.hasRecovery ? '重新生成恢复码' : '生成恢复码',
+              }
+            : node.registrationClosed && !node.admin
+            ? {'guest': '当前游客权限'}
+            : {'upgrade': '注册当前昵称'}
+      : {
+          ...actions,
+          if (node.accountTools) ...accountActions,
+          if (node.managementTools) ...management,
+          if (node.managementTools && overview['coordination'] is Map)
+            for (final entry in nodeActions.entries)
+              if ((entry.key != 'community' ||
+                      overview['coordination']['available'] == true) &&
+                  (entry.key != 'hostSecret' ||
+                      overview['coordination']['public'] == true))
+                entry.key: entry.value,
+        };
+  bool get showTarget =>
+      action == 'previewRole' ||
+      editable &&
+          !personal &&
+          !nodeActions.containsKey(action) &&
+          !const {'policy', 'content'}.contains(action);
+  bool get usesAccount =>
+      personal ||
+      accountActions.containsKey(action) ||
+      management.containsKey(action) ||
+      nodeActions.containsKey(action);
+  String get title => personal ? node.accountTitle : '权限管理';
+  static const flags = {
+    'moderate': '管理成员 · 移动、禁言、踢出',
+    'chat': '管理聊天 · 置顶、撤回',
+    'broadcast': '允许在广播频道发言',
+    'listenOnly': '语音仅收听',
+    'readOnly': '文字只读',
+    'noFiles': '禁止上传和下载文件',
+    'noPoke': '禁止戳一戳',
+  };
+  static const events = {
+    ...actions,
+    ...accountActions,
+    ...management,
+    ...nodeActions,
+    'bind': '绑定管理员',
+    'resetBinding': '重置后解除管理员',
+    'rotate': '更换密钥后解除管理员',
+    'recover': '重置密码',
+    'change': '修改密码',
+    'upgrade': '游客注册',
+    'backup': '生成恢复码',
+    'add': '新建频道',
+    'remove': '删除频道',
+    'layout': '整理频道',
+    'createVoice': '新建语音频道',
+    'configureVoice': '设置语音频道',
+    'kick': '踢出服务器',
+    'eject': '踢出频道',
+    'quiet': '调整禁言',
+    'move': '移动成员',
+    'recall': '撤回消息',
+    'pin': '置顶消息',
+    'unpin': '取消置顶',
+  };
+  String action = '', target = '', hint = '';
+  final targets = <String, String>{};
+  final fields = <AccessField>[];
+  Map get overview => data['overview'] ?? {};
+  List get admins => overview['admins'] ?? [];
+  Uint8List get auditBytes => Uint8List.fromList(
+    utf8.encode(
+      const JsonEncoder.withIndent('  ').convert(data['audit'] ?? []),
+    ),
+  );
+  String get auditFile =>
+      'VoxTower-audit-${DateTime.now().millisecondsSinceEpoch}.json';
+  String get nodeUsage {
+    final info = overview['coordination'] as Map;
+    final days = (overview['health']?['days'] ?? []) as List;
+    String show(Map day, String key) =>
+        (((day[key] ?? 0) as num) / 1024).toStringAsFixed(1);
+    final total = info['total'] as Map;
+    return [
+      '临时房 ${info["rooms"]}/24 · 已入房 ${info["clients"]} 人 · 连接 ${info["connections"]}/128',
+      if (info['available'] == true)
+        '公益房 ${info["community"]}/${info["cap"]} · ${info["enabled"] == true ? "开放" : "已暂停"} · 网页合计限速 128 KiB/s',
+      '本次启动以来 · 单位 KiB（↓ 收 / ↑ 发）',
+      '信令 ↓ ${show(total, "signalIn")} ↑ ${show(total, "signalOut")}',
+      'STUN ↓ ${show(total, "stunIn")} ↑ ${show(total, "stunOut")}',
+      if (info['available'] == true)
+        '网页 ↑ ${show(total, "pages")} · 公益开房 ${total["created"] ?? 0} 次',
+      '拒绝或限流 ${total["blocked"] ?? 0} 次 · STUN 限流 ${total["stunBlocked"] ?? 0} 次',
+      '仅统计信令正文、内置 STUN 和公益站网页响应正文。直连语音、聊天和附件不经过站点，不含协议开销。常驻语音请看语音流量日报。',
+      '最近 30 个运行日 · UTC · 每分钟保存',
+      for (final d in days.reversed)
+        if (d['signalIn'] != null ||
+            d['pages'] != null ||
+            d['stunIn'] != null ||
+            d['blocked'] != null)
+          '${d["day"]}  信令 ↓${show(d, "signalIn")} ↑${show(d, "signalOut")} · STUN ↓${show(d, "stunIn")} ↑${show(d, "stunOut")} · 网页 ↑${show(d, "pages")} · 公益 ${d["created"] ?? 0} · 拒绝 ${(d["blocked"] ?? 0) + (d["stunBlocked"] ?? 0)}',
+    ].join('\n');
+  }
+
+  String get usage {
+    final h = overview['health'];
+    final days = (h?['days'] ?? []) as List;
+    String mb(num x) => (x / mib).toStringAsFixed(2);
+    num sum(String k) => days.fold<num>(0, (prev, d) => prev + d[k]);
+    return [
+      '按 UTC 日期统计，保留最近 30 个运行日。每分钟保存一次，仅统计常驻语音 UDP 端口。',
+      if (h?['unsaved'] == true) '日报写入失败，请检查服务器数据目录。',
+      '以下日期合计   ↓ ${mb(sum("rx"))}   ↑ ${mb(sum("tx"))} MiB',
+      for (final d in days.reversed)
+        '${d["day"]}   ↓ ${mb(d["rx"])}   ↑ ${mb(d["tx"])} MiB',
+      if (days.isEmpty) '暂无统计，请确认核心已更新。',
+    ].join('\n');
+  }
+
+  String get traffic {
+    final h = overview['health'];
+    if (h is! Map) return '';
+    String mb(num n) => (n / mib).toStringAsFixed(2);
+    String rate(num n) => (n / 1000).toStringAsFixed(1);
+    final minutes = h['seconds'] ~/ 60;
+    return '\n\n服务已运行 ${minutes ~/ 60} 小时 ${minutes % 60} 分钟   ·   信令延迟 ≥250 ms 的成员 ${h["slow"]} 人\n语音端口近 2 秒   ↓ ${rate(h["inBps"])}   ↑ ${rate(h["outBps"])} kbps\n启动至今   收 ${mb(h["rx"])}   发 ${mb(h["tx"])} MiB\n上传预留   ${mb(h["reserved"])} MiB\n仅统计常驻语音 UDP 数据，不含网页、文件或临时房。';
+  }
+
+  String rolePreview(String id) {
+    final guest = id == 'guest';
+    final group = id.startsWith('group:') ? id.substring(6) : '';
+    if (guest && node.guests == 'members') return '本站已关闭游客登录。';
+    final List perms = guest
+        ? switch (node.guests) {
+            'listen' => ['readOnly', 'listenOnly', 'noFiles', 'noPoke'],
+            'limited' => ['noFiles', 'noPoke'],
+            _ => [],
+          }
+        : groups[group] ?? [];
+    final out = <String>[
+      '以普通成员身份预览，未计算临时禁言、频道人数上限和个人封禁。',
+      ...perms.map((p) => flags[p] ?? p.toString()),
+      if (perms.contains('noFiles') ||
+          perms.contains('readOnly') ||
+          node.uploadsOff ||
+          (guest && node.membersUpload))
+        '不可上传附件',
+    ];
+    final access = data['access'] ?? {};
+    for (final kind in ['text', 'voice']) {
+      final v = kind == 'voice';
+      final shown = <String>[], hidden = <String>[];
+      for (final name in v ? node.voices : node.texts) {
+        final g = access['$kind:$name'] ?? {};
+        if (g['archived'] == true ||
+            (g['private'] == true &&
+                (guest ||
+                    (g['members'] != true &&
+                        !(g['groups'] ?? []).contains(group))))) {
+          hidden.add(name);
+          continue;
+        }
+        final listen =
+            v &&
+            (perms.contains('listenOnly') ||
+                (node.rule(name).broadcast && !perms.contains('broadcast')));
+        shown.add(
+          [
+            name,
+            if (group.isNotEmpty && (g['managers'] ?? []).contains(group))
+              '频道管理',
+            if (g['password'] == true) '需密码',
+            if (listen) '仅收听',
+          ].join(' · '),
+        );
+      }
+      out.add('\n${v ? "语音" : "文字"}频道');
+      out.add('可见   ${shown.isEmpty ? "无" : shown.join("、")}');
+      if (hidden.isNotEmpty) out.add('隐藏   ${hidden.join("、")}');
+    }
+    return out.join('\n');
+  }
+
+  String get snapshot {
+    final limits = overview['limits'] ?? {};
+    final mb = ((overview['bytes'] ?? 0) / 1048576).toStringAsFixed(2);
+    return '当前在线   ${overview["online"]} / 20    ·    游客 ${overview["guests"]}\n语音在线   ${overview["voice"]}    ·    可发言 ${overview["publish"]}\n注册账号   ${accounts.length}    ·    身份组 ${groups.length}\n绑定管理员   ${admins.isEmpty ? "无" : admins.join("、")}\n生效封禁   ${overview["bans"]}    ·    已归档 ${overview["archived"]}\n保留消息   ${overview["posts"]} 条\n附件占用   $mb / ${limits["quota"]} MiB$traffic\n\n重新打开面板刷新数据。';
+  }
+
+  Map get groups => data['groups'] ?? {};
+  Map get accounts => data['accounts'] ?? {};
+  List get bans => data['bans'] ?? [];
+  bool get editable =>
+      action != 'traffic' &&
+      action != 'previewRole' &&
+      action != 'audit' &&
+      targets.isNotEmpty;
+  static String date(int seconds) => DateTime.fromMillisecondsSinceEpoch(
+    seconds * 1000,
+  ).toLocal().toString().substring(0, 16);
+  Iterable<String> get log sync* {
+    for (final e in (data['audit'] as List? ?? []).reversed) {
+      yield '${date(e["at"])}  ·  ${e["actor"]}\n${events[e["event"]] ?? e["event"]}  ${e["target"]}';
+    }
+  }
+
+  final _members = <String, String>{};
+  void select(String type) {
+    action = type;
+    targets.clear();
+    switch (action) {
+      case 'overview':
+        break;
+      case 'previewRole':
+        targets['guest'] = '游客';
+        targets['member'] = '注册成员 · 无身份组';
+        for (final g in groups.keys) {
+          targets['group:$g'] = g;
+        }
+      case 'unbind':
+        for (final n in admins) {
+          targets[n] = n;
+        }
+      case 'archive':
+      case 'restore':
+        for (final kind in ['text', 'voice']) {
+          final voice = kind == 'voice';
+          for (final name in (voice ? node.voices : node.texts).skip(1)) {
+            final key = '$kind:$name';
+            if (voice && node.rule(name).temporary) continue;
+            if ((action == 'restore') == node.archived.contains(key)) {
+              targets[key] = voice ? '语音 · $name' : '# $name';
+            }
+          }
+        }
+      case 'access':
+        for (final t in node.texts) {
+          targets['text:$t'] = '# $t';
+        }
+        for (final v in node.voices) {
+          targets['voice:$v'] = '语音 · $v';
+        }
+      case 'group':
+      case 'dropGroup':
+        if (action == 'group') targets[''] = '＋ 新建身份组';
+        for (final g in groups.keys) {
+          targets[g] = g;
+        }
+      case 'guest':
+        break;
+      case 'upgrade':
+      case 'change':
+      case 'backup':
+      case 'serverPassword':
+      case 'hostSecret':
+      case 'community':
+      case 'policy':
+      case 'content':
+        targets[''] = '';
+        break;
+      case 'issue':
+      case 'revoke':
+      case 'assign':
+        for (final n in accounts.keys) {
+          targets[n] = n;
+        }
+      case 'ban':
+        targets[''] = '输入离线昵称或账号';
+        _members.clear();
+        for (final m in node.members) {
+          if (m['admin'] == true) continue;
+          final n = m['name'] as String;
+          _members[n] = m['member'];
+          targets[n] = '$n · 在线';
+        }
+        for (final n in accounts.keys) {
+          if (!node.members.any((m) => m['name'] == n)) targets[n] = '$n · 离线';
+        }
+      case 'unban':
+        for (final b in bans) {
+          targets[b['id']] =
+              '${b["name"]} · ${b["until"] == 0 ? "永久" : date(b["until"])}';
+        }
+    }
+    focus(targets.isEmpty ? '' : targets.keys.first);
+  }
+
+  void focus(String key) {
+    target = key;
+    hint = '';
+    fields.clear();
+    if (!editable) {
+      hint = switch (action) {
+        'audit' => log.isEmpty ? '暂无操作记录' : '最近 200 条 · 本地时间',
+        'assign' || 'issue' || 'revoke' => '暂无注册账号',
+        'overview' => snapshot,
+        'traffic' => usage,
+        'nodeTraffic' => nodeUsage,
+        'previewRole' => rolePreview(key),
+        'unbind' => '暂无已绑定的管理员账号。',
+        'archive' => '没有可归档的常驻频道。',
+        'restore' => '暂无已归档的频道。',
+        'guest' => '当前服务器已关闭自助注册，请联系管理员。',
+        'unban' => '暂无封禁记录',
+        _ => '暂无身份组',
+      };
+      return;
+    }
+    void check(String id, String label, [bool checked = false]) =>
+        fields.add(AccessField(id, label, checked: checked));
+    switch (action) {
+      case 'community':
+      case 'serverPassword':
+      case 'hostSecret':
+        fields.add(AccessField('adminKey', '重新输入服务器管理员密钥'));
+        if (action == 'community') {
+          hint = '仅影响新建公益房。已开房和私人开房不受影响。每网络 2 间、10 分钟 6 次，全站 16 间。';
+          check(
+            'enabled',
+            '允许使用 GitHub 凭据开公益房',
+            overview['coordination']['enabled'] == true,
+          );
+        } else {
+          final host = action == 'hostSecret';
+          hint = host
+              ? '私人密钥用于自己的协调站。20～128 字节，不含空格。保存后原私人密钥失效，公益凭据不变。'
+              : '仅影响后续登录。已在线成员不会断开，其他设备需更新收藏密码。至少 12 个字符，最多 128 字节。';
+          fields.add(AccessField('secret', host ? '新私人开房密钥' : '新服务器进入密码'));
+          fields.add(AccessField('repeat', '再次输入'));
+        }
+        check('confirm', '确认立即生效');
+      case 'unbind':
+        hint = '当前已绑定 · ${admins.join("、")}\n解除后该账号立即断开，重新登录不再自动获得管理权限。';
+        fields.add(AccessField('adminKey', '重新输入服务器管理员密钥'));
+        check('confirm', '确认解除 $key 的管理员绑定');
+      case 'archive':
+      case 'restore':
+        hint = action == 'archive'
+            ? '频道对普通成员隐藏，语音成员会被移出。保留原权限和消息，附件仍按期过期。管理员只能阅读归档文字。'
+            : '恢复后按该频道的访问设置重新开放。';
+        check('confirm', '确认${options[action]} · ${targets[key]}');
+      case 'content':
+        final limits = overview['limits'] ?? {};
+        void option(String id, String label, Map<String, String> values) {
+          fields.add(
+            AccessField(
+              id,
+              label,
+              choices: values,
+              value: limits[id].toString(),
+            ),
+          );
+        }
+        option('lines', '每个文字频道的消息数', const {
+          '25': '25 条',
+          '50': '50 条',
+          '100': '100 条',
+          '200': '200 条',
+        });
+        option('minutes', '新附件最长保留', const {
+          '15': '15 分钟',
+          '60': '1 小时',
+          '360': '6 小时',
+          '1440': '24 小时',
+        });
+        option('quota', '全站附件总配额', const {
+          '25': '25 MiB',
+          '100': '100 MiB',
+          '250': '250 MiB',
+        });
+        if (node.partTools) {
+          option('fileMiB', '单个新附件上限', const {
+            '2': '2 MiB',
+            '5': '5 MiB',
+            '10': '10 MiB',
+          });
+          check(
+            'membersUpload',
+            '仅注册账号和管理员可上传',
+            limits['membersUpload'] == true,
+          );
+        }
+        check('uploadsOff', '暂停新上传，已有附件仍可下载', limits['uploadsOff'] == true);
+        hint = '调低消息条数立即清除超出的历史和对应附件，包含置顶和归档记录。调低配额仅限制新上传。保存后会停止未完成的上传。';
+        check('confirm', '确认应用到所有频道');
+      case 'policy':
+        fields.add(
+          AccessField(
+            'guests',
+            '游客权限',
+            value: data['guests'] ?? '',
+            choices: const {
+              '': '允许正常聊天',
+              'limited': '可聊天，禁文件和戳一戳',
+              'listen': '只读和收听',
+              'members': '仅注册账号可加入',
+            },
+          ),
+        );
+        check('closed', '关闭自助注册', data['closed'] == true);
+        hint = '切换为仅账号时会立即断开在线游客。管理员密钥仍可进入。关闭注册可防止游客自行注册以解除限制。';
+      case 'issue':
+      case 'revoke':
+        hint = '临时码 15 分钟有效。请先核实本人身份，切勿公开分享。撤销仅影响管理员签发的临时码。';
+        check('confirm', '确认${options[action]} · $target');
+      case 'backup':
+        hint = '仅显示一次，请单独保存。重新生成会作废所有旧码。';
+        fields.add(AccessField('current', '当前个人密码'));
+      case 'change':
+      case 'upgrade':
+        if (action == 'change') {
+          hint = node.hasRecovery
+              ? '改密后旧恢复码失效，已记住的本机密码会同步更新。'
+              : '请在上方选择「生成恢复码」并妥善保存。改密后需重新生成。';
+          fields.add(AccessField('current', '当前个人密码'));
+        } else {
+          if (node.admin && node.managementTools) {
+            check('bindAdmin', '将管理员权限绑定到这个注册账号', true);
+          }
+          hint = '注册后保留当前昵称，可以加入账号专属频道和身份组。不会退出语音。若已勾选记住密码，本机收藏会一并更新。';
+        }
+        fields.add(AccessField('secret', '新个人密码 · 至少 8 个字符'));
+        fields.add(AccessField('repeat', '再次输入个人密码'));
+      case 'access':
+        final g = data['access']?[key] ?? {};
+        fields.add(
+          AccessField('category', '分类名称 · 留空不分类', value: g['category'] ?? ''),
+        );
+        if (key == 'text:${node.texts.first}') {
+          hint = '默认文字频道始终公开。';
+          break;
+        }
+        hint = '管理委派不会授予进入权，也不能跳过密码。语音管理员可临时禁言、踢出本频道，文字管理员可置顶、撤回本频道消息。';
+        check('private', '私密频道', g['private'] == true);
+        if (node.accountTools) {
+          check('members', '允许全部注册账号 · 不限身份组', g['members'] == true);
+        }
+        for (final name in groups.keys) {
+          check(
+            'allow-$name',
+            '允许 · $name',
+            (g['groups'] ?? []).contains(name),
+          );
+          if (node.channelTools) {
+            check(
+              'manage-$name',
+              '委派频道管理 · $name',
+              (g['managers'] ?? []).contains(name),
+            );
+          }
+        }
+        fields.add(
+          AccessField(
+            'secret',
+            g['password'] == true ? '新密码 · 留空保留原密码' : '频道密码 · 可选，至少 6 个字符',
+          ),
+        );
+        if (g['password'] == true) check('reset', '取消现有密码');
+      case 'group':
+        if (key.isEmpty) fields.add(AccessField('name', '身份组名称 · 最多 24 个字符'));
+        for (final f in flags.entries) {
+          check(f.key, f.value, (groups[key] ?? []).contains(f.key));
+        }
+      case 'dropGroup':
+        hint = '删除前请先移除成员和私密频道对该组的关联。';
+        check('confirm', '确认删除 $key');
+      case 'assign':
+        fields.add(
+          AccessField(
+            'group',
+            '身份组',
+            value: accounts[key] ?? '',
+            choices: {'': '普通成员', for (final g in groups.keys) g: g},
+          ),
+        );
+      case 'ban':
+        if (key.isEmpty) fields.add(AccessField('to', '账号或昵称'));
+        fields.add(
+          AccessField(
+            'hours',
+            '封禁时长',
+            value: '24',
+            choices: const {
+              '1': '1 小时',
+              '24': '1 天',
+              '168': '7 天',
+              '720': '30 天',
+              '0': '永久',
+            },
+          ),
+        );
+        fields.add(AccessField('reason', '理由 · 可选'));
+        if (_members.containsKey(key)) check('blockIP', '同时封禁 IP，会影响同一网络其他人');
+        hint = '默认按账号或昵称封禁。游客更换昵称仍可能加入。';
+        check('confirm', '确认封禁并断开连接');
+      case 'unban':
+        final b = bans.firstWhere((b) => b['id'] == key);
+        hint =
+            'IP · ${b["ip"] ?? "未封禁"}\n理由 · ${b["reason"] == "" ? "未填写" : b["reason"]}';
+        check('confirm', '确认解除这条封禁');
+    }
+  }
+
+  Map<String, dynamic> submit() {
+    if (!editable) throw const FormatException('请先选择管理对象。');
+    final f = {for (final field in fields) field.id: field};
+    String value(String key) => f[key]?.value.trim() ?? '';
+    bool on(String key) => f[key]?.checked == true;
+    if (f.containsKey('confirm') && !on('confirm')) {
+      throw const FormatException('请先勾选确认。');
+    }
+    if (usesAccount) {
+      if (f.containsKey('adminKey') && value('adminKey').isEmpty) {
+        throw const FormatException('请输入服务器管理员密钥。');
+      }
+      final secret = f['secret']?.value ?? '';
+      if (action == 'hostSecret' &&
+          (secret.length < 20 ||
+              RegExp(r'\s').hasMatch(secret) ||
+              utf8.encode(secret).length > 128)) {
+        throw const FormatException('私人密钥至少 20 个字符，最多 128 字节，不能有空格。');
+      }
+      if (action == 'serverPassword' &&
+          (secret.runes.length < 12 ||
+              utf8.encode(secret).length > 128 ||
+              secret.trim() != secret)) {
+        throw const FormatException('服务器进入密码至少 12 个字符，最多 128 字节，首尾不能留空。');
+      }
+      if (f.containsKey('current') && value('current').isEmpty) {
+        throw const FormatException('请输入当前个人密码。');
+      }
+      if (f.containsKey('secret') &&
+          (secret.runes.length < 8 || secret != f['repeat']?.value)) {
+        throw const FormatException('新密码至少 8 个字符，且两次输入必须相同。');
+      }
+      return {
+        'type': 'account',
+        'mode': action,
+        if (target.isNotEmpty) 'to': target,
+        if (f.containsKey('current')) 'current': f['current']!.value,
+        if (secret.isNotEmpty) 'secret': secret,
+        if (action == 'upgrade' && on('bindAdmin')) 'bindAdmin': true,
+        if (f.containsKey('adminKey')) 'adminKey': value('adminKey'),
+        if (action == 'community') 'closed': !on('enabled'),
+        if (action == 'content')
+          'limits': {
+            for (final key in ['lines', 'minutes', 'quota'])
+              key: int.parse(value(key)),
+            if (node.partTools) ...{
+              'fileMiB': int.parse(value('fileMiB')),
+              'membersUpload': on('membersUpload'),
+            },
+            'uploadsOff': on('uploadsOff'),
+          },
+        if (action == 'policy') ...{
+          'guests': value('guests'),
+          'closed': on('closed'),
+        },
+      };
+    }
+    final msg = <String, dynamic>{'type': action};
+    switch (action) {
+      case 'access':
+        final secret = f['secret']?.value ?? '';
+        if (secret.isNotEmpty && (on('reset') || secret.runes.length < 6)) {
+          throw const FormatException('密码需至少 6 个字符，不能同时取消密码。');
+        }
+        msg.addAll({
+          'kind': target.split(':').first,
+          'channel': target.substring(target.indexOf(':') + 1),
+          'category': value('category'),
+          'private': on('private'),
+          if (node.accountTools) 'members': on('private') && on('members'),
+          if (node.channelTools)
+            'managers': [
+              for (final g in groups.keys)
+                if (on('manage-$g')) g,
+            ],
+          'allowed': [
+            if (on('private'))
+              for (final g in groups.keys)
+                if (on('allow-$g')) g,
+          ],
+          'reset': on('reset'),
+          if (secret.isNotEmpty) 'secret': secret,
+        });
+      case 'group':
+        final name = target.isEmpty ? value('name') : target;
+        if (name.isEmpty || target.isEmpty && groups.containsKey(name)) {
+          throw const FormatException('请填写未被使用的名称。');
+        }
+        if (on('broadcast') && on('listenOnly')) {
+          throw const FormatException('广播发言和仅收听不能同时选择。');
+        }
+        msg.addAll({'name': name, 'permit': flags.keys.where(on).toList()});
+      case 'dropGroup':
+        msg['name'] = target;
+      case 'assign':
+        msg.addAll({'to': target, 'group': value('group')});
+      case 'ban':
+        final to = target.isEmpty ? value('to') : target;
+        if (to.isEmpty) throw const FormatException('请输入封禁对象。');
+        msg.addAll({
+          'to': to,
+          'member': ?_members[target],
+          'hours': int.parse(value('hours')),
+          'reason': value('reason'),
+          'blockIP': on('blockIP'),
+        });
+      case 'unban':
+        msg['id'] = target;
+    }
+    return msg;
+  }
+}

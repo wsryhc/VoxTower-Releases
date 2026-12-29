@@ -1,0 +1,33 @@
+# 客户端更新与签名
+
+## 发布身份
+
+官方发布操作需要独立保管的 Ed25519 私钥。它能签发更新及本项目插件，不受服务器管理员密钥保护。请另行加密备份，限制文件访问。不要复制到服务器、源码仓库、网页目录或分发包。发布脚本支持通过 VOXTOWER_KEY_DIR 指向自己的密钥目录。
+
+公钥固定在 apps/client/lib/publisher.dart，现有安装只认可该公钥。首次创建项目才使用 `node scripts/publish.cjs init`。已有公钥且找不到私钥时脚本会停止。丢失密钥需重新建立信任并向用户手动分发新版。插件签名方法见 [插件文档](plugins/README.md)。
+
+## GitHub 发布流程
+
+[VoxTower-Releases](https://github.com/wsryhc/VoxTower-Releases) 同时托管源码和发布包。首页通过正常 Git 提交维护。使用已登录的 Git Credential Manager，或在受保护的发布环境中提供 GH_TOKEN。不要把凭据写入命令或提交到仓库。Android 当前使用本机调试证书签署 Release 构建，请加密备份该证书和密钥，覆盖安装依赖相同证书。
+
+新版本必须递增 pubspec.yaml 与 verified.dart 的版本，核对网页、构建脚本、部署脚本和界面标识，并更新 scripts/release-notes.md。以下以已发布的 V31 为例。在项目根目录执行前先替换版本号。
+
+```powershell
+.\scripts\Build-Local.ps1 -Android -SideBySide
+.\scripts\Build-Public.ps1
+node scripts/publish.cjs release 31 dist/github-v31
+$env:DART_EXE = 'C:\flutter\bin\cache\dart-sdk\bin\dart.exe'
+node scripts/check-releases.cjs dist/github-v31
+node scripts/github-release.cjs draft 31
+# 确认仓库、发布说明与十项附件后执行
+node scripts/github-release.cjs publish 31
+node scripts/check-releases.cjs
+```
+
+上传前脚本验证八个文件的签名清单。发布前再次比对 GitHub 资产的大小与 SHA-256。首次安装从公开发布页手动下载。V28 起客户端使用最新稳定版的签名清单，按签名中的版本号下载对应安装包。GitHub 不可达时不会向语音服务器请求文件。网页随站点更新。服务端和指南也在清单内，应用只请求适合自己的客户端。
+
+## Android 单独构建
+
+在项目根目录运行 `scripts/Build-Android.ps1`，首次构建前在 apps/client 执行 flutter pub get。脚本依次编译三个架构和通用版，Android Gradle 按 target-platform 排除依赖自带的其他架构库。每个 APK 都检查 Flutter、WebRTC、JNI 与降噪库。使用同一 versionCode，避免独立包与通用包之间的升级被判定为降级。上传前用 Android SDK 的 apksigner 检查所有包与旧版安装证书一致。发布脚本仅操作 wsryhc/VoxTower-Releases。
+
+V31 起，发布脚本从已签名清单读取 issued，在内存中签发独立的 180 天 room-pass，无需公益口令，私钥留在本机。重试同一草稿必须保留原暂存目录和时间戳。服务器仅保存发布公钥。凭据不进客户端、部署包或源码仓库。文件可复制，不能证明下载来源。到期前发布新版本和新凭据，紧急时由管理员关闭公益开房。

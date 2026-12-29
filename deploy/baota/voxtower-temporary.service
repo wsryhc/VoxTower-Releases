@@ -1,0 +1,21 @@
+[Unit]
+Description=VoxTower temporary room coordinator
+After=network.target
+
+[Service]
+User=voxtower
+Group=voxtower
+WorkingDirectory=/opt/voxtower
+EnvironmentFile=/etc/voxtower/node.env
+ExecStart=/opt/voxtower/voxtower-core -public ${VOX_ORIGIN} -listen 127.0.0.1:18987 -web /opt/voxtower/web -host-key-file /etc/voxtower/host.key -stun-port ${VOX_STUN_PORT}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

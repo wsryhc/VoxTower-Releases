@@ -1,0 +1,58 @@
+// Run from apps/client after publishing, or pass a local staging directory.
+import 'dart:io';
+import 'package:crypto/crypto.dart';
+import 'lib/github_updates.dart';
+import 'lib/verified.dart';
+
+Future<void> main(List<String> args) async {
+  final client = GithubUpdates();
+  final external = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 20);
+  try {
+    final raw = args.isEmpty
+        ? await client.manifest()
+        : await File('${args.single}/release.json').readAsBytes();
+    const extras = {
+      'linuxServer': 'VoxTower-Baota-linux-amd64.zip',
+      'windowsServer': 'VoxTower-Server-Windows-x64.zip',
+      'guide': 'SELF-HOSTING.md',
+    };
+    for (final id in [...releaseAssets.keys, ...extras.keys]) {
+      final meta = await ReleaseInfo.parse(raw, id);
+      final url = extras.containsKey(id)
+          ? Uri.https(
+              'github.com',
+              '/$releaseRepo/releases/download/v${meta.version}/${extras[id]}',
+            )
+          : releaseUrl(id, version: meta.version);
+      final remote = args.isNotEmpty
+          ? null
+          : extras.containsKey(id)
+          ? await (await external.getUrl(url)).close()
+          : await client.request(id, version: meta.version);
+      if (remote != null && remote.statusCode != 200) {
+        throw StateError('HTTP ${remote.statusCode} for $id');
+      }
+      final Stream<List<int>> bytes =
+          remote ?? File('${args.single}/${url.pathSegments.last}').openRead();
+      int size = 0;
+      final hash = await sha256
+          .bind(
+            bytes.map((b) {
+              size += b.length;
+              return b;
+            }),
+          )
+          .first;
+      if (meta.version != buildNumber ||
+          size != meta.size ||
+          hash.toString() != meta.digest) {
+        throw StateError('Invalid $id release');
+      }
+      stdout.writeln('Verified signed $id v${meta.version}, $size bytes');
+    }
+  } finally {
+    external.close(force: true);
+    client.close();
+  }
+}
