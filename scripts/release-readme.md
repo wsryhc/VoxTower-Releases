@@ -23,4 +23,8 @@ VoxTower 是独立的语音聊天软件，支持常驻服务器和临时房。�
 
 从 V27 或更早版本升级时，请先手动下载一次。V28 起，可在首页点击「检查更新」，也可以开启启动检查和自动下载。客户端直连 GitHub，验证发布者签名与安装包哈希，安装前由你确认。无法连接 GitHub 时仍可正常加入语音。
 
-请在 [最新发布](https://github.com/wsryhc/VoxTower-Releases/releases/latest) 的 Assets 中选择对应平台的文件。[源码和构建方法](https://github.com/wsryhc/VoxTower-Releases) 见仓库首页。VoxTower 原创部分限非商业使用，个人可以修改、免费分享和公益自建，商用须另获书面授权。请保留随附的 LICENSE。
+请在 [最新发布](https://github.com/wsryhc/VoxTower-Releases/releases/latest) 的 Assets 中选择对应平台的文件。[源码和构建方法](https://github.com/wsryhc/VoxTower-Releases) 见仓库首页。
+
+## 使用许可
+
+允许个人修改、免费分享和公益自建。个人和企业可以按月出租自建常驻服，就服务器、带宽、存储、代部署和运维收费并合理获利。不得倒卖软件、对软件本身或原有功能收费，也不得利用官方公益资源收费。其他商业用途须另获书面授权。分发时请保留随附的 [LICENSE](https://github.com/wsryhc/VoxTower-Releases/blob/main/LICENSE) 和版权声明，修改版须标明变更。

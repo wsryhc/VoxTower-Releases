@@ -2,9 +2,9 @@
 
 VoxTower 是面向游戏小队和朋友群的语音聊天软件。Windows 可以开临时房，Windows、Android 和浏览器都可以凭邀请加入。想保留频道、账号和聊天记录时，可以在自己的 Linux 或 Windows 服务器上运行常驻服。
 
-**[下载最新版](https://github.com/wsryhc/VoxTower-Releases/releases/latest)** · [自建服务器](deploy/SELF-HOSTING.md) · [制作插件](plugins/README.md) · [使用指南](GUIDE.md) · [非商业许可](LICENSE)
+**[下载最新版](https://github.com/wsryhc/VoxTower-Releases/releases/latest)** · [自建服务器](deploy/SELF-HOSTING.md) · [制作插件](plugins/README.md) · [使用指南](GUIDE.md) · [使用许可](LICENSE)
 
-> 源码公开，限非商业使用。允许个人修改、免费分享和公益自建。倒卖、收费托管和企业业务使用须事先获得权利人书面授权。修改版须标明变更，分发时保留许可和版权声明。
+> **允许自建服务器收费托管。** 个人和企业均可出租自建常驻服、按月收费，并就带宽、存储、部署和运维获得合理利润。不得倒卖软件、对原有功能收费或转售官方公益资源。其他商业用途须另获书面授权。详见[使用许可第三、四条](LICENSE)。
 
 ## 客户端下载
 
@@ -59,4 +59,14 @@ go build .
 
 ## 许可范围
 
-VoxTower 原创部分适用 [VoxTower 非商业使用许可协议 1.0](LICENSE)。该协议限制商业使用，不属于 OSI 定义的开源许可证。第三方组件保留各自的许可，包括 [RNNoise](apps/client/native/rnnoise/COPYING) 和相关[版权声明](apps/client/native/notices/RNNoise.txt)。商业授权请联系维护者 [@wsryhc](https://github.com/wsryhc)。
+VoxTower 原创部分适用 [VoxTower 使用许可协议 1.1](LICENSE)。允许个人修改、免费分享和公益自建。分发时请保留许可与版权声明，修改版须标明变更。
+
+| 使用方式 | 许可范围 |
+| --- | --- |
+| 租用云服务器开常驻服，向成员按月收取站点使用费 | 允许，可合理获利 |
+| 为客户部署独立实例，收取安装配置、带宽和维护费 | 允许 |
+| 转卖安装包、发行收费修改版、出售激活码或软件功能 | 未经书面授权不得进行 |
+| 利用官方公益协调站或公益凭据向他人收费 | 未经书面授权不得进行 |
+| 企业将软件用于内部办公或客服 | 须另获书面授权 |
+
+本项目公开源码，保留商业使用限制。第三方组件沿用各自的许可，包括 [RNNoise](apps/client/native/rnnoise/COPYING) 和相关[版权声明](apps/client/native/notices/RNNoise.txt)。其他商业授权请联系维护者 [@wsryhc](https://github.com/wsryhc)。
