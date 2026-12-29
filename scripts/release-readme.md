@@ -4,14 +4,15 @@ VoxTower 是独立的语音聊天软件，支持常驻服务器和临时房。�
 
 | 平台 | 安装方式 |
 | --- | --- |
-| [Windows x64 下载 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Windows.zip) | 解压到新目录，退出旧客户端，运行 Start-Local.cmd。 |
+| [Windows x64 下载 EXE 安装程序](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Setup-x64.exe) | 推荐。可选安装目录，从开始菜单或桌面快捷方式启动。 |
+| [Windows x64 便携 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Windows.zip) | 解压到新目录，退出旧客户端，运行 Start-Local.cmd。 |
 | [Android ARM64 下载](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-arm64-v8a.apk) | 大部分较新的安卓手机首选。 |
 | [Android ARMv7 下载](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-armeabi-v7a.apk) | 32 位 ARM 系统。 |
 | [Android x86_64 下载](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-x86_64.apk) | 适合 x86_64 模拟器或对应设备。 |
 | [Android 通用 APK](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android.apk) | 在手机上打开 APK，按系统提示安装。测试版沿用旧版的本地调试签名证书。遇到签名冲突时请先联系发布者，避免卸载丢失数据。 |
 | 网页端 | 访问所加入的 VoxTower 站点即可。 |
 
-临时房最多 5 人（含房主），公网房间以协调站容量为准。要使用五人房请更新到 V32 客户端和核心。旧四人站仍可加入。
+临时房最多 5 人（含房主），公网房间以协调站容量为准。要使用五人房请使用 V32 或更高版本的客户端和核心。旧四人站仍可加入。
 
 ## 自建服务
 
@@ -20,6 +21,8 @@ VoxTower 是独立的语音聊天软件，支持常驻服务器和临时房。�
 可单独部署临时协调站，也可以运行带临时开房功能的常驻服。自建站使用自己的私人开房密钥。公益开房另需有效的签名凭据。访客只需房主分享的邀请。
 
 ## 更新
+
+安装版从快捷方式启动时会一并提供本机网页，关闭客户端后自动停止随它启动的服务。请先退出旧版并关闭旧的本机服务窗口。使用 ZIP 请继续运行 Start-Local.cmd。
 
 只需下载一个 APK。不确定选哪个时可用通用包。V28 更新到 V29 会下载通用包，V29 起后续更新会自动匹配当前运行架构。
 

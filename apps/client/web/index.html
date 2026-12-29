@@ -381,7 +381,12 @@
     #messages .located{background:#333055;box-shadow:inset 3px 0 #9986ff}
     #messages .locate-chat{margin-left:6px}#find-bar input{min-width:0}
     @media(max-width:540px){#chat-form{gap:3px}#chat-form #draft{padding:4px}.chat-meta{gap:4px}#chat-tools{padding:5px}#messages p{padding-left:44px}}
-    #inbox-panel{width:min(530px,94vw);max-height:86dvh;overflow:auto;padding:21px;border:1px solid #37394e;border-radius:21px;color:var(--fg);background:#202231;box-shadow:0 26px 94px #06061388}
+    #presence{background:#232538;font-size:13px;text-align:left;color:var(--mint);padding:9px 12px;justify-content:space-between}
+    #presence-summary{font-weight:400;color:var(--fg);overflow:hidden;white-space:pre;text-overflow:ellipsis}
+    #presence-panel form{margin-left:auto}
+    #presence-panel small{color:var(--sub)}
+    #presence-items{margin-top:12px;overflow-wrap:anywhere;white-space:pre-wrap;line-height:2.1;font-size:14px;overflow:auto;max-height:56dvh}
+    #presence-panel,#inbox-panel{width:min(530px,94vw);max-height:86dvh;overflow:auto;padding:21px;border:1px solid #37394e;border-radius:21px;color:var(--fg);background:#202231;box-shadow:0 26px 94px #06061388}
     #inbox-panel h2{font-size:20px}
     #inbox-panel small{display:block;font-size:13px;line-height:1.65;margin:8px 0;color:var(--sub)}
     #inbox-panel button{font-size:13px;padding:9px 12px}
@@ -436,7 +441,7 @@
       <h3>我的收藏</h3>
       <div id="favorites"></div>
       <small id="book-error" role="alert" hidden></small>
-      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V32</small></div></div>
+      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V33</small></div></div>
     </aside>
     <div class="chat">
       <header class="row"><button id="menu" class="mobile secondary" aria-label="服务器与收藏">☰</button><h2>聊天</h2><small>●　未连接</small></header>
@@ -477,7 +482,7 @@
   </section>
   <div id="lobby" hidden>
     <section class="card" role="dialog" aria-modal="true" aria-labelledby="entry-title">
-      <div class="row"><h2 id="entry-title">加入语音房</h2><span class="build">Web V32</span><button id="dismiss" aria-label="关闭">×</button></div>
+      <div class="row"><h2 id="entry-title">加入语音房</h2><span class="build">Web V33</span><button id="dismiss" aria-label="关闭">×</button></div>
       <div id="kinds"><button type="button" id="temporary" aria-pressed="true">临时房</button><button type="button" id="permanent" aria-pressed="false">常驻服务器</button></div>
       <form id="entry" autocomplete="off">
         <label class="field">你的昵称<input id="nick" placeholder="输入昵称" maxlength="48" required></label>
@@ -536,6 +541,7 @@
       <div id="audio-output"></div>
       <div class="row" id="find-bar" hidden><input id="find-chat" type="search" maxlength="100" placeholder="搜索当前频道的内容或昵称" aria-label="搜索消息"><button class="secondary" id="find-close">关闭</button></div>
       <button id="jump-chat" hidden></button>
+      <button id="presence" type="button" hidden><span id="presence-summary" aria-live="polite"></span>进出记录 ›</button>
       <div id="messages" role="log" aria-live="polite"></div>
       <div id="transfer-bar" class="row" hidden><span id="transfer-label" role="status" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button type="button" id="transfer-pause" class="secondary">暂停</button><button type="button" id="transfer-stop" class="secondary">取消传输</button></div>
       <div id="compose-chat" class="row" hidden><span id="compose-label"></span><button id="cancel-chat" aria-label="取消回复或编辑">×</button></div>
@@ -633,6 +639,11 @@
      <button id="reset-keys" class="secondary">恢复默认</button>
    </section>
    <p class="warning" id="settings-note" hidden></p>
+ </dialog>
+ <dialog id="presence-panel" aria-labelledby="presence-heading">
+  <div class="row"><h2 id="presence-heading">进出记录</h2><form method="dialog"><button class="secondary">完成</button></form></div>
+  <small>仅本次连接，最近 100 条 · 离开后清空</small>
+  <div id="presence-items"></div>
  </dialog>
  <dialog id="inbox-panel" aria-labelledby="inbox-heading">
   <div class="row"><h2 id="inbox-heading">未读与提醒</h2><button class="secondary" id="inbox-close">完成</button></div>

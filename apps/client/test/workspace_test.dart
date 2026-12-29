@@ -236,8 +236,23 @@ void main() {
       expect(find.text('从文件安装'), findsOneWidget);
       await t.tap(find.byIcon(Icons.close).last);
       await t.pumpAndSettle();
+      s.activity.peer('new', '小明', incoming: true);
+      s.onChanged?.call();
+      await t.pumpAndSettle();
+      await t.tap(find.text('进出记录'));
+      await t.pumpAndSettle();
+      expect(find.text('小明 加入了临时房'), findsWidgets);
+      await t.tap(find.text('完成'));
+      await t.pumpAndSettle();
       if (width < 900) {
-        await t.tap(find.text('频道与成员'));
+        await t.tap(find.byTooltip('在线成员'));
+        await t.pumpAndSettle();
+        final scaffold = t.state<ScaffoldState>(find.byType(Scaffold).last);
+        expect(scaffold.isEndDrawerOpen, isTrue);
+        expect(find.textContaining('在线成员'), findsOneWidget);
+        scaffold.closeEndDrawer();
+        await t.pumpAndSettle();
+        await t.tap(find.byTooltip('频道'));
         await t.pumpAndSettle();
         expect(find.text('文字频道'), findsOneWidget);
       }

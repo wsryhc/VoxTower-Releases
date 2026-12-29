@@ -12,7 +12,9 @@ Future<void> main(List<String> args) async {
     final raw = args.isEmpty
         ? await client.manifest()
         : await File('${args.single}/release.json').readAsBytes();
-    const extras = {
+    final release = await ReleaseInfo.parse(raw, 'windows');
+    final extras = {
+      if (release.version >= 33) 'web': 'VoxTower-Web-V${release.version}.zip',
       'linuxServer': 'VoxTower-Baota-linux-amd64.zip',
       'windowsServer': 'VoxTower-Server-Windows-x64.zip',
       'guide': 'SELF-HOSTING.md',
@@ -20,6 +22,7 @@ Future<void> main(List<String> args) async {
       'pluginExamples': 'VoxTower-Plugin-Examples.zip',
     };
     for (final id in [...releaseAssets.keys, ...extras.keys]) {
+      if (id == 'windowsSetup' && release.version < 33) continue;
       final meta = await ReleaseInfo.parse(raw, id);
       final url = extras.containsKey(id)
           ? Uri.https(

@@ -1,4 +1,8 @@
-# VoxTower V32 自建指南
+# VoxTower V33 自建指南
+
+### 从 V32 更新网页
+
+V33 的进出记录由客户端生成。V32 核心、数据库、Nginx 和域名配置均可沿用。使用[网页独立包](https://github.com/wsryhc/VoxTower-Releases/releases/download/v33/VoxTower-Web-V33.zip)，解压到临时目录。先备份原网页，再依次替换站点的 `voxtower.js` 和 `index.html`。标准宝塔部署的目录为 `/opt/voxtower/web/`，请保留原文件的读取权限。强制刷新确认显示 **Web V33**。只替换网页无需重启，已经打开的页面需刷新后生效。若要从更早版本升级核心，请按完整包流程操作。
 
 [Linux x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) · [Windows Server x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip) · [客户端](https://github.com/wsryhc/VoxTower-Releases/releases/latest)
 
@@ -9,7 +13,7 @@
 | Windows 房主临时开房，把邀请发给朋友 | Temporary 协调站 | TCP 443、UDP 3478 |
 | 固定地址、频道、账号、权限、消息及语音分发，也可开临时房 | Station 常驻服 | TCP 443、UDP 3478、UDP 18988 |
 
-临时房最多 5 人（含房主），待审批和短时重连保留位计入上限。V32 客户端可连接旧四人站。公网五人房需要升级协调站核心，本机及局域网模式需要升级房主的 Windows 客户端和随附核心。常驻服上限仍为 20 人。
+临时房最多 5 人（含房主），待审批和短时重连保留位计入上限。V33 客户端可连接旧四人站。公网五人房需要升级协调站核心，本机及局域网模式需要升级房主的 Windows 客户端和随附核心。常驻服上限仍为 20 人。
 
 临时协调站负责网页、邀请、连接协商和 STUN。语音、聊天和文件在成员间直连，成员可能互相看到网络地址。建立连接后还有心跳和重连流量。这里不提供 TURN 音频中继，严格 NAT 或封锁 UDP 的网络可能无法直连。常驻频道由服务器转发语音，上传带宽消耗会随发言人数和听众增加。需要两种功能时只装 Station。
 
@@ -30,9 +34,9 @@
 需要 systemd、bash、unzip、curl 和可用的 sudo 权限。用宝塔文件管理上传 ZIP 到个人主目录，或在服务器终端下载。以下使用新的空目录，已上传可跳过 curl。
 
 ```bash
-mkdir -p ~/voxtower-v32
-cd ~/voxtower-v32
-curl -fL https://github.com/wsryhc/VoxTower-Releases/releases/download/v32/VoxTower-Baota-linux-amd64.zip -o server.zip
+mkdir -p ~/voxtower-v33
+cd ~/voxtower-v33
+curl -fL https://github.com/wsryhc/VoxTower-Releases/releases/download/v33/VoxTower-Baota-linux-amd64.zip -o server.zip
 unzip server.zip
 ```
 
@@ -74,7 +78,7 @@ systemctl is-enabled voxtower.service
 systemctl is-active voxtower.service
 ```
 
-持久自启且当前正在运行时，应分别显示 `enabled` 和 `active`。V32 包的解压目录也可执行 `bash update.sh --status` 查看。普通升级沿用现有设置，不会强行开启已手动关闭的自启。
+持久自启且当前正在运行时，应分别显示 `enabled` 和 `active`。V33 包的解压目录也可执行 `bash update.sh --status` 查看。普通升级沿用现有设置，不会强行开启已手动关闭的自启。
 
 若显示 `disabled`，希望启用自启并立即启动时运行 `sudo systemctl enable --now voxtower.service`。若显示 `not-found`，请核对安装方式和服务名。启动失败时查看 `sudo journalctl -u voxtower.service -b -n 50 --no-pager`。若本机健康检查正常而域名打不开，另查宝塔 Nginx 是否随系统启动。
 
@@ -118,7 +122,7 @@ include C:/VoxTower/nginx.conf;
 
 在宝塔测试配置、保存并重载 Nginx。独立 Linux Nginx 可用 `sudo nginx -t && sudo nginx -s reload`。Windows 在 Nginx 安装目录先运行 `.\nginx.exe -t`，成功后执行 `.\nginx.exe -s reload`。
 
-- 在服务机访问 `http://127.0.0.1:18987/healthz`，再用手机流量访问 `https://voice.example.com/healthz`，都应返回 ok。打开域名首页检查 Web V32。
+- 在服务机访问 `http://127.0.0.1:18987/healthz`，再用手机流量访问 `https://voice.example.com/healthz`，都应返回 ok。打开域名首页检查 Web V33。
 - 临时站用 Windows 在公网开房，用手机流量打开邀请，双方批准、互发文字并检查双向语音。纯临时站不能常驻登录。
 - 常驻服用两台设备加入同一频道，相互说话。退出重进后确认频道、账号和消息保留。
 - 502 先查本机健康检查和进程。网页能开却连不上时，核对域名与 HTTPS、[WebSocket 升级头](https://nginx.org/en/docs/http/websocket.html)以及 /v1/events 和 /v1/station 的转发。片段已用 X-Real-IP 覆盖外部传入值。若前置代理，需先按可信代理地址段恢复访客 IP。

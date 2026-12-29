@@ -6,7 +6,13 @@ VoxTower 是面向游戏小队和朋友群的语音聊天软件。Windows 可以
 
 > **允许自建服务器收费托管。** 个人和企业均可出租自建常驻服、按月收费，并就带宽、存储、部署和运维获得合理利润。不得倒卖软件、对原有功能收费或转售官方公益资源。其他商业用途须另获书面授权。详见[使用许可第三、四条](LICENSE)。
 
-## V32 更新
+## V33 更新
+
+- **Windows 安装程序**支持选择目录、创建快捷方式和从系统设置卸载。安装版后续更新使用 EXE，便携版和旧版更新继续使用 ZIP。
+- **手机导航**左上角打开频道或临时房信息，右上角打开成员列表。平板在空间允许时直接显示频道。
+- **进出记录**在聊天顶部显示最新动态，点击查看本次连接的最近 100 条。记录成员加入、离开和可见语音频道切换，离开后清空，不影响聊天未读数。
+
+## 房间与部署
 
 - 临时房最多 **5 人（含房主）**，常驻服最多 20 人。五人直连时，每位发言者最多向其他四人各发一份音频。使用旧协调站时上限仍为 4 人。
 - Windows、Android 和网页版统一使用紫色渐变底的白色声波标志。
@@ -16,7 +22,8 @@ VoxTower 是面向游戏小队和朋友群的语音聊天软件。Windows 可以
 
 | 平台 | 安装方式 |
 | --- | --- |
-| [Windows x64 下载 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Windows.zip) | 解压到新目录，退出旧客户端，运行 Start-Local.cmd。 |
+| [Windows x64 下载 EXE 安装程序](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Setup-x64.exe) | 推荐。可选安装目录，从开始菜单或桌面快捷方式启动。 |
+| [Windows x64 便携 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Windows.zip) | 解压到新目录，退出旧客户端，运行 Start-Local.cmd。 |
 | [Android ARM64 下载](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-arm64-v8a.apk) | 大部分较新的安卓手机首选。 |
 | [Android ARMv7 下载](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-armeabi-v7a.apk) | 32 位 ARM 系统。 |
 | [Android x86_64 下载](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-x86_64.apk) | 适合 x86_64 模拟器或对应设备。 |

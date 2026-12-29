@@ -61,7 +61,11 @@ class ReleaseManager extends ChangeNotifier {
         '${(await getTemporaryDirectory()).path}/vt-updates',
       ).create(recursive: true);
       final dest = File(
-        '${folder.path}/VoxTower-${r.version}.${Platform.isWindows ? "zip" : "apk"}',
+        '${folder.path}/VoxTower-${r.version}.${platform == "windowsSetup"
+            ? "exe"
+            : Platform.isWindows
+            ? "zip"
+            : "apk"}',
       );
       if (!await matches(dest, r)) {
         final file = temp = File('${dest.path}.$pid.part');
@@ -124,6 +128,9 @@ class ReleaseManager extends ChangeNotifier {
           'voxtower/audio',
         ).invokeMethod<void>('installUpdate', f.path);
         update('请在系统安装界面确认。若被拦截，先允许此来源再点安装。');
+      } else if (platform == 'windowsSetup') {
+        await Process.start(f.path, const [], mode: ProcessStartMode.detached);
+        update('请退出当前客户端，再按安装向导提示完成升级。');
       } else if (Platform.isWindows) {
         final root = await getApplicationSupportDirectory();
         final next = await root.createTemp('VoxTower-V${r.version}-');
@@ -207,7 +214,7 @@ class ReleaseManager extends ChangeNotifier {
             if (ready != null)
               FilledButton(
                 onPressed: busy ? null : install,
-                child: Text(Platform.isWindows ? '安装到新目录' : '打开系统安装器'),
+                child: Text(platform == 'windows' ? '安装到新目录' : '打开系统安装器'),
               ),
           ],
         ),

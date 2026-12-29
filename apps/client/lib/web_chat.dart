@@ -71,6 +71,13 @@ extension ChatControls on WebRoom {
   }
 
   void bindChat() {
+    button('presence').onclick = ((web.Event _) {
+      final s = current;
+      if (s == null) return;
+      dialog('presence-panel').showModal();
+      renderPresence(s);
+      el('presence-items').scrollTop = 0;
+    }).toJS;
     button('chat-tools').onclick = ((web.Event e) {
       final s = current;
       if (s == null) return;
@@ -184,7 +191,24 @@ extension ChatControls on WebRoom {
     panel.showModal();
   }
 
+  void renderPresence(Session s) {
+    final list = s.activity.recent;
+    final bar = button('presence');
+    bar.hidden = list.isEmpty.toJS;
+    final text = list.isEmpty
+        ? ''
+        : '${list.first.time}   ${list.first.message}';
+    final summary = el('presence-summary');
+    if (summary.textContent != text) summary.textContent = text;
+    if (dialog('presence-panel').open) {
+      final items = el('presence-items');
+      final body = list.map((e) => '${e.time}    ${e.message}').join('\n');
+      if (items.textContent != body) items.textContent = body;
+    }
+  }
+
   void renderChat(Session s) {
+    renderPresence(s);
     final c = s.chat;
     final channel = c.channel;
     final count = c.inbox.total;

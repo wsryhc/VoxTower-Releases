@@ -640,6 +640,7 @@ class Station {
     voice = '';
     text = '';
     members = [];
+    _s.activity.resetRoster();
     _transfer?.disconnected();
     _clearDownload();
     for (final link in _s.peers.values) {
@@ -780,6 +781,7 @@ class Station {
           }
         }
         members = List<Map<String, dynamic>>.from(m['members']);
+        _s.activity.station(members, _s.name, voices);
         final self = members.firstWhere((q) => q['name'] == _s.name);
         if (readTools) registered = self['registered'] == true;
         chat.inbox.remoteIndex(m['inbox']);

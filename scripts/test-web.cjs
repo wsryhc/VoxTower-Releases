@@ -113,7 +113,7 @@ async function main() {
       } else {
         await page.goto(base+'/#invite='+code);
       }
-      assert.equal(await page.innerText('.build'),'Web V32');
+      assert.equal(await page.innerText('.build'),'Web V33');
       assert.equal(await page.isVisible('#probe'), publicTest);
       if (publicTest && nick === '小满') {
         await page.click('#probe');
@@ -188,10 +188,18 @@ async function main() {
       await last.click('#send');
       for(const page of clients)await page.waitForFunction(()=>document.querySelector('#messages').textContent.includes('五人房联调'));
       assert.deepEqual(errors,[]);
+      await last.click('#leave');
+      await clients[0].waitForFunction(()=>document.querySelector('#presence-summary').textContent.includes('林野 离开了临时房'));
       console.log('OK: 5/5 including host, four guest browsers, six live guest links, fifth member chat');
       return;
     }
     const [a,b]=clients;
+    await a.waitForSelector('#presence:visible');
+    assert.match(await a.innerText('#presence-summary'),/加入了临时房/);
+    await a.click('#presence');
+    assert.equal((await a.innerText('#presence-items')).split('\n').length,1);
+    await a.click('#presence-panel button');
+    assert.equal(await b.isVisible('#presence'),false);
     for(const page of clients){
       await page.waitForFunction(()=>!document.querySelector('#draft').disabled);
       await page.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject?.getAudioTracks().length));
@@ -436,6 +444,10 @@ async function main() {
     await a.fill('#draft','恢复后的新消息');
     await a.click('#send');
     await b.waitForFunction(()=>document.querySelector('#messages').textContent.includes('恢复后的新消息'));
+    assert.equal(await b.isVisible('#presence'),false);
+    await a.click('#presence');
+    assert.equal((await a.innerText('#presence-items')).split('\n').length,1);
+    await a.click('#presence-panel button');
     console.log('OK: invitation preview, resume, microphone muted and chat restored');
     host.close();
     await Promise.all(clients.map(p=>p.waitForSelector('#error:visible')));

@@ -7,6 +7,7 @@ import 'verified.dart';
 const releaseRepo = 'wsryhc/VoxTower-Releases';
 
 const releaseAssets = <String, String>{
+  'windowsSetup': 'VoxTower-Setup-x64.exe',
   'windows': 'VoxTower-Windows.zip',
   'android': 'VoxTower-Android.apk',
   'arm64-v8a': 'VoxTower-Android-arm64-v8a.apk',
@@ -23,8 +24,13 @@ String updateTarget(Abi abi) => switch (abi) {
   _ => 'android',
 };
 
-String get currentTarget =>
-    Platform.isWindows ? 'windows' : updateTarget(Abi.current());
+String get currentTarget {
+  if (!Platform.isWindows) return updateTarget(Abi.current());
+  final root = File(Platform.resolvedExecutable).parent.parent;
+  return File('${root.path}/installed.ini').existsSync()
+      ? 'windowsSetup'
+      : 'windows';
+}
 
 Uri releaseUrl(String item, {int? version}) {
   const base = 'https://github.com/$releaseRepo/releases';

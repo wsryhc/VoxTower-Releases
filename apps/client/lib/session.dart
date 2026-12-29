@@ -15,6 +15,7 @@ import 'public_node.dart';
 import 'lan_stub.dart' if (dart.library.io) 'lan_native.dart';
 
 part 'station.dart';
+part 'presence.dart';
 part 'transfer.dart';
 part 'access_editor.dart';
 part 'member_mix.dart';
@@ -81,6 +82,7 @@ Future<String> previewInvitation(Invitation invitation) async {
 }
 
 class Session {
+  final activity = PresenceLog();
   // Each session has one owner, either the Flutter room or the browser page.
   void Function()? onChanged;
   Session(
@@ -544,6 +546,7 @@ class Session {
       case 'created':
       case 'joined':
       case 'resumed':
+        activity.resetRoster();
         roomCapacity = _roomLimit(msg['capacity']);
         _deadline?.cancel();
         _recoveryLimit?.cancel();
@@ -565,6 +568,7 @@ class Session {
       case 'request':
         pending[id] = msg['name'];
       case 'left':
+        activity.left(id);
         pending.remove(id);
         _tags.remove(id);
         files.leave(id);
@@ -572,6 +576,7 @@ class Session {
       case 'peer':
       case 'offerTo':
         final remote = msg['name'] as String;
+        activity.peer(id, remote, incoming: type == 'offerTo');
         final tag = msg['link'] as String?;
         final old = peers.remove(id);
         if (old != null) {
@@ -839,6 +844,7 @@ class Session {
         _send('leave');
       } catch (_) {}
     }
+    activity.clear();
     chat.inbox.dispose();
     phase = Phase.ended;
     _retryTimer?.cancel();

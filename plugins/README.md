@@ -1,6 +1,6 @@
-# VoxTower V32 插件开发教程
+# VoxTower V33 插件开发教程
 
-[下载教程与示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/download/v32/VoxTower-Plugin-Examples.zip) · [下载客户端](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v32)
+[下载教程与示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/download/v33/VoxTower-Plugin-Examples.zip) · [下载客户端](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v33)
 
 ## 第一次制作，先试快捷回复
 

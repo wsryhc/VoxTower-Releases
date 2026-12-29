@@ -1062,7 +1062,6 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
             ],
           ),
         ],
-        if (!split) ..._members(),
       ],
     ),
   );
@@ -1071,25 +1070,144 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
     if (s.writable) _replaceDraft(s.chat.submit(draft.text));
   }
 
+  final _drawers = GlobalKey<ScaffoldState>();
+
+  Widget _activityBar() {
+    final event = s.activity.recent.first;
+    return Material(
+      color: skin('panel', panel),
+      child: InkWell(
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('进出记录'),
+            contentPadding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+            content: SizedBox(
+              width: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    '仅本次连接，最近 100 条 · 离开后清空',
+                    style: TextStyle(fontSize: 13, color: soft),
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final item in s.activity.recent)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.time,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: item.leaving ? soft : mint,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    item.message,
+                                    style: const TextStyle(fontSize: 14),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('完成'),
+              ),
+            ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                event.leaving ? Icons.logout : Icons.login,
+                size: 16,
+                color: event.leaving ? soft : mint,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  event.message,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+              Text(
+                event.time,
+                style: const TextStyle(color: soft, fontSize: 12),
+              ),
+              const SizedBox(width: 8),
+              const Text('进出记录', style: TextStyle(fontSize: 12, color: mint)),
+              const Icon(Icons.chevron_right, size: 16, color: mint),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _chat(bool wide) {
     final replies = packs.items['quick-replies']?.quick ?? options.pack;
+    final alerts = s.pending.isNotEmpty ? s.pending.length : s.chat.others;
     final writable = s.writable;
     final station = s.station;
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          padding: wide
+              ? const EdgeInsets.fromLTRB(16, 12, 12, 12)
+              : const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
           child: Row(
             children: [
-              const Icon(Icons.tag, color: soft),
-              const SizedBox(width: 8),
+              if (!wide)
+                IconButton(
+                  tooltip: station == null ? '房间与邀请' : '频道',
+                  onPressed: () => _drawers.currentState?.openDrawer(),
+                  icon: Badge.count(
+                    count: alerts,
+                    isLabelVisible: alerts > 0,
+                    child: const Icon(Icons.menu_rounded),
+                  ),
+                )
+              else ...[
+                const Icon(Icons.tag, color: soft),
+                const SizedBox(width: 8),
+              ],
               Expanded(
-                child: Text(
-                  station?.text ?? tr('房间聊天'),
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                child: InkWell(
+                  onTap: wide
+                      ? null
+                      : () => _drawers.currentState?.openDrawer(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text(
+                      station?.text ?? tr('房间聊天'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1114,26 +1232,17 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
                 onPressed: settings,
                 icon: const Icon(Icons.settings_outlined),
               ),
-              if (!wide)
-                Builder(
-                  builder: (ctx) => TextButton.icon(
-                    onPressed: () => Scaffold.of(ctx).openDrawer(),
-                    icon: const Icon(Icons.group_outlined),
-                    label: Text(
-                      s.pending.isNotEmpty
-                          ? '待审批 ${s.pending.length}'
-                          : station != null
-                          ? s.chat.others > 0
-                                ? '频道 · ${s.chat.others}'
-                                : '频道与成员'
-                          : '音频与成员',
-                    ),
-                  ),
+              if (!split)
+                IconButton(
+                  tooltip: station == null ? tr('房间成员') : tr('在线成员'),
+                  onPressed: () => _drawers.currentState?.openEndDrawer(),
+                  icon: const Icon(Icons.group_outlined),
                 ),
             ],
           ),
         ),
         const Divider(height: 1),
+        if (s.activity.recent.isNotEmpty) _activityBar(),
         if (station == null && s.weakLink)
           const Text('弱网 · 语音优先，附件已降速', style: TextStyle(color: Colors.amber)),
         if (s.fileWarning != null)
@@ -1349,10 +1458,39 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
     return PopScope(
       canPop: leaving,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && !leaving) _exit();
+        if (didPop || leaving) return;
+        final state = _drawers.currentState;
+        if (state != null && state.isEndDrawerOpen) {
+          state.closeEndDrawer();
+        } else if (state != null && state.isDrawerOpen) {
+          state.closeDrawer();
+        } else {
+          _exit();
+        }
       },
       child: Scaffold(
+        key: _drawers,
         backgroundColor: skin('background', dark),
+        endDrawer: active && !split
+            ? Drawer(
+                backgroundColor: skin('panel', panel),
+                child: SafeArea(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: CloseButton(
+                          onPressed: () =>
+                              _drawers.currentState?.closeEndDrawer(),
+                        ),
+                      ),
+                      ..._members(),
+                    ],
+                  ),
+                ),
+              )
+            : null,
         drawer: active && !wide
             ? Drawer(child: SafeArea(child: _side()))
             : null,

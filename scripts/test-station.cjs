@@ -396,6 +396,23 @@ async function accessTest(){
 async function main(){
  await run();
  browser=await chromium.launch({channel:'chrome',headless:true,args});
+ if(process.argv.includes('--presence')){
+   const a=await login('电脑',true),b=await login('手机',false,375);
+   await has(a,'#presence-summary','手机 加入了服务器');
+   assert.equal(await b.isVisible('#presence'),false);
+   await select(b,'voice','游戏');
+   await has(a,'#presence-summary','游戏');
+   await select(b,'voice','大厅');
+   await has(a,'#presence-summary','从「游戏」切换到「大厅」');
+   await b.click('#leave');
+   await has(a,'#presence-summary','手机 离开了服务器');
+   await a.click('#presence');
+   const entries=(await a.innerText('#presence-items')).split('\n');
+   assert.equal(entries.length,4);
+   assert.equal(await a.innerText('#messages'),'');
+   console.log('OK: station join, voice channel switch, leave and separate history');
+   return;
+ }
  if(process.argv.includes('--transfer'))return transferTest();
  if(process.argv.includes('--network'))return networkTest();
  if(process.argv.includes('--repair'))return repairTest();

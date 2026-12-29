@@ -10,23 +10,26 @@
 
 [VoxTower-Releases](https://github.com/wsryhc/VoxTower-Releases) 同时托管源码和发布包。首页通过正常 Git 提交维护。使用已登录的 Git Credential Manager，或在受保护的发布环境中提供 GH_TOKEN。不要把凭据写入命令或提交到仓库。Android 当前使用本机调试证书签署 Release 构建，请加密备份该证书和密钥，覆盖安装依赖相同证书。
 
-新版本必须递增 pubspec.yaml 与 verified.dart 的版本，核对网页、构建脚本、部署脚本和界面标识，并更新 scripts/release-notes.md。以下以 V32 为例。在项目根目录执行前先替换版本号。
+新版本必须递增 pubspec.yaml 与 verified.dart 的版本，核对网页、构建脚本、部署脚本和界面标识，并更新 scripts/release-notes.md。以下以 V33 为例。在项目根目录执行前先替换版本号。
+
+使用 Inno Setup 7 编译中文安装向导。将 ISCC.exe 加入 PATH 或设置 ISCC_EXE 为完整路径。Build-Installer.ps1 仅使用本次公开的 Windows ZIP，并核对客户端与网页版本。安装程序随签名更新清单验证，目前没有 Authenticode 签名。安装版用 installed.ini 识别后续 EXE 更新，便携版仍获取 ZIP。
 
 ```powershell
 .\scripts\Build-Local.ps1 -Android -SideBySide
 .\scripts\Build-Public.ps1
-node scripts/publish.cjs release 32 dist/github-v32
+.\scripts\Build-Installer.ps1
+node scripts/publish.cjs release 33 dist/github-v33
 $env:DART_EXE = 'C:\flutter\bin\cache\dart-sdk\bin\dart.exe'
-node scripts/check-releases.cjs dist/github-v32
-node scripts/github-release.cjs draft 32
-# 确认仓库、发布说明与十二项附件（含插件教程和示例 ZIP）后执行
-node scripts/github-release.cjs publish 32
+node scripts/check-releases.cjs dist/github-v33
+node scripts/github-release.cjs draft 33
+# 确认仓库、发布说明与十四项附件（含插件教程和示例 ZIP）后执行
+node scripts/github-release.cjs publish 33
 node scripts/check-releases.cjs
 ```
 
 先将通过检查的源码提交并推送到公开 main 分支。V32 起发布脚本将该提交绑定到版本标签，准备草稿前须确认远程提交与本地一致。
 
-上传前脚本验证十个文件的签名清单。发布前再次比对 GitHub 资产的大小与 SHA-256。首次安装从公开发布页手动下载。V28 起客户端使用最新稳定版的签名清单，按签名中的版本号下载对应安装包。GitHub 不可达时不会向语音服务器请求文件。网页随站点更新。服务端和指南也在清单内，应用只请求适合自己的客户端。
+上传前脚本验证十二个文件的签名清单。发布前再次比对 GitHub 资产的大小与 SHA-256。首次安装从公开发布页手动下载。V28 起客户端使用最新稳定版的签名清单，按签名中的版本号下载对应安装包。GitHub 不可达时不会向语音服务器请求文件。网页随站点更新。服务端和指南也在清单内，应用只请求适合自己的客户端。
 
 ## Android 单独构建
 

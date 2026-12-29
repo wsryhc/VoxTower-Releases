@@ -43,6 +43,7 @@ async function publish(repository){
  const checked=spawnSync(process.execPath,['scripts/check-releases.cjs',dir],{stdio:'inherit'});
  if(checked.status!==0)throw Error('Local signature check failed');
  const files=['VoxTower-Windows.zip','VoxTower-Android.apk','VoxTower-Android-arm64-v8a.apk','VoxTower-Android-armeabi-v7a.apk','VoxTower-Android-x86_64.apk','VoxTower-Baota-linux-amd64.zip','VoxTower-Server-Windows-x64.zip','SELF-HOSTING.md','release.json'];
+ if(Number(version)>=33)files.push('VoxTower-Setup-x64.exe','VoxTower-Web-V'+version+'.zip');
  if(Number(version)>=32)files.push('PLUGIN-DEVELOPMENT.md','VoxTower-Plugin-Examples.zip');
  if(Number(version)<31)throw Error('Expected V31+');
  const manifest=JSON.parse(Buffer.from(JSON.parse(fs.readFileSync(path.join(dir,'release.json'))).payload,'base64'));

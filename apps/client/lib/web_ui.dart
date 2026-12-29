@@ -538,6 +538,10 @@ class WebRoom {
       sound.close();
       message('error', s.reason);
       dialog('inbox-panel').close();
+      dialog('presence-panel').close();
+      button('presence').hidden = true.toJS;
+      el('presence-items').textContent = '';
+      el('presence-summary').textContent = '';
       web.document.title = 'VoxTower · 加入语音房';
       current = null;
       unawaited(checkWebVersion());

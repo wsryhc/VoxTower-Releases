@@ -42,6 +42,7 @@ if(mode==='community'){
  const manifest={version,issued:Math.floor(Date.now()/1000)};
  fs.mkdirSync(out,{recursive:true});
  const files={linuxServer:'VoxTower-Baota-linux-amd64.zip',windowsServer:'VoxTower-Server-Windows-x64.zip',guide:'SELF-HOSTING.md',windows:'VoxTower-Windows.zip',android:'VoxTower-Android.apk'};
+ if(version>=33)Object.assign(files,{windowsSetup:'VoxTower-Setup-x64.exe',web:'VoxTower-Web-V'+version+'.zip'});
  if(version>=32)Object.assign(files,{pluginGuide:'PLUGIN-DEVELOPMENT.md',pluginExamples:'VoxTower-Plugin-Examples.zip'});
  for(const abi of ['arm64-v8a','armeabi-v7a','x86_64'])files[abi]='VoxTower-Android-'+abi+'.apk';
  for(const [name,f] of Object.entries(files)){
