@@ -1,7 +1,7 @@
 name: voxtower
 description: "VoxTower direct voice rooms for Windows, Android and Web."
 publish_to: 'none'
-version: 0.1.35+35
+version: 0.1.36+36
 
 environment:
   sdk: ^3.10.1

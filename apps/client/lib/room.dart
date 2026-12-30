@@ -439,25 +439,32 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
         contentPadding: EdgeInsets.only(left: compact ? 24 : 0),
         dense: compact,
         visualDensity: compact ? VisualDensity.compact : null,
-        leading: Icon(
+        leading: PackIcon(
           p?.gain.muted == true
-              ? Icons.volume_off_rounded
+              ? 'speaker'
               : talking
-              ? Icons.graphic_eq
+              ? 'speaking'
               : m['quiet'] == true
+              ? 'mic'
+              : 'member',
+          off: p?.gain.muted == true || (!talking && m['quiet'] == true),
+          tint: talking,
+          fallbackIcon: p?.gain.muted == true
+              ? Icons.volume_off_rounded
+              : !talking && m['quiet'] == true
               ? Icons.mic_off
-              : Icons.person_outline,
+              : null,
           size: compact ? 17 : 21,
           color: p?.gain.muted == true
               ? Colors.amber
               : talking
-              ? live
+              ? skin('speaking', live)
               : soft,
         ),
         title: Text(
           label,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: talking ? live : null),
+          style: TextStyle(color: talking ? skin('speaking', live) : null),
         ),
         subtitle: compact
             ? null
@@ -474,7 +481,7 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
             ? null
             : IconButton(
                 tooltip: '成员操作',
-                icon: const Icon(Icons.more_horiz),
+                icon: PackIcon('more'),
                 onPressed: menu,
               ),
       ),
@@ -564,6 +571,7 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
     mix.windowHidden.value = _hidden;
     _watchSelf();
     if (_hidden) {
+      if (look.wallpaper && mounted && !leaving) setState(() {});
       PaintingBinding.instance.imageCache.clear();
       NativeMix.reclaimIdleMemory();
     } else if (mounted && !leaving) {
@@ -708,7 +716,7 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
       child: FilledButton.icon(
         style: FilledButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 13),
-          backgroundColor: live,
+          backgroundColor: skin('speaking', live),
           foregroundColor: dark,
         ),
         onPressed: !s.canSpeak
@@ -716,7 +724,9 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
             : push
             ? () {}
             : s.toggleMic,
-        icon: Icon(s.muted ? Icons.mic_off : Icons.mic, size: 19),
+        icon: s.muted
+            ? PackIcon('mic', off: true, fallbackIcon: Icons.mic_off, size: 19)
+            : PackIcon('mic', size: 19, tint: true),
         label: Text(text),
       ),
     );
@@ -823,11 +833,19 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
     }
   }
 
+  int lastPresence = 0;
   bool lastMuted = true;
   String _previousVoice = '';
   void _sync() {
     if (!mounted || leaving) return;
     board.sync();
+    final event = s.activity.recent.firstOrNull;
+    if (s.activity.sequence != lastPresence) {
+      lastPresence = s.activity.sequence;
+      if (event != null && !mix.deaf && !s.ended && s.phase == Phase.active) {
+        unawaited(packs.cue(event.leaving ? 'leave' : 'join'));
+      }
+    }
 
     _watchSelf();
     _updateMeters();
@@ -980,32 +998,33 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
         trailing: peer != null && s.canRetry(peer)
             ? IconButton(
                 tooltip: "重新直连",
-                icon: const Icon(Icons.refresh_rounded),
+                icon: PackIcon('retry'),
                 onPressed: () => s.retryPeer(peer),
               )
             : peer == null || !peer.connected
             ? null
-            : Icon(
-                peer.gain.muted
-                    ? Icons.volume_off_rounded
-                    : Icons.volume_up_outlined,
+            : PackIcon(
+                'speaker',
+                off: peer.gain.muted,
+                fallbackIcon: peer.gain.muted ? Icons.volume_off_rounded : null,
                 size: 18,
               ),
         contentPadding: EdgeInsets.zero,
         leading: CircleAvatar(
           backgroundColor: talking
-              ? live.withAlpha(65)
+              ? skin('speaking', live).withAlpha(65)
               : ok
               ? mint.withAlpha(40)
               : edge,
-          child: Icon(
-            talking ? Icons.graphic_eq : Icons.person_outline,
-            color: talking ? live : soft,
+          child: PackIcon(
+            talking ? 'speaking' : 'member',
+            tint: talking,
+            color: talking ? skin('speaking', live) : soft,
           ),
         ),
         title: Text(
           name,
-          style: TextStyle(color: talking ? live : null),
+          style: TextStyle(color: talking ? skin('speaking', live) : null),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -1015,7 +1034,9 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
   }
 
   Widget _side() => ColoredBox(
-    color: skin('panel', panel),
+    color: MediaQuery.sizeOf(context).width < 740
+        ? skin('panel', panel)
+        : look.pane('sidebar', panel),
     child: ListView(
       padding: const EdgeInsets.all(18),
       children: [
@@ -1026,7 +1047,7 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
         else
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.spatial_audio_off, color: mint),
+            leading: PackIcon('tempRoom', color: mint),
             title: const Text('临时语音房'),
             subtitle: Text('仅直连 · ${s.peers.length + 1} / ${s.roomCapacity} 人'),
           ),
@@ -1137,8 +1158,8 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
-              Icon(
-                event.leaving ? Icons.logout : Icons.login,
+              PackIcon(
+                event.leaving ? 'departure' : 'arrival',
                 size: 16,
                 color: event.leaving ? soft : mint,
               ),
@@ -1157,7 +1178,12 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
               ),
               const SizedBox(width: 8),
               const Text('进出记录', style: TextStyle(fontSize: 12, color: mint)),
-              const Icon(Icons.chevron_right, size: 16, color: mint),
+              PackIcon(
+                'next',
+                fallbackIcon: Icons.chevron_right,
+                size: 16,
+                color: mint,
+              ),
             ],
           ),
         ),
@@ -1185,11 +1211,11 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
                   icon: Badge.count(
                     count: alerts,
                     isLabelVisible: alerts > 0,
-                    child: const Icon(Icons.menu_rounded),
+                    child: PackIcon('menu'),
                   ),
                 )
               else ...[
-                const Icon(Icons.tag, color: soft),
+                PackIcon('channel', color: soft),
                 const SizedBox(width: 8),
               ],
               Expanded(
@@ -1215,7 +1241,7 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
               if (replies != null)
                 PopupMenuButton<String>(
                   tooltip: replies.name,
-                  icon: const Icon(Icons.bolt, color: mint),
+                  icon: PackIcon('quick', color: mint),
                   onSelected: (text) {
                     draft.text = text;
                     draft.selection = TextSelection.collapsed(
@@ -1230,13 +1256,13 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
               IconButton(
                 tooltip: tr('设置'),
                 onPressed: settings,
-                icon: const Icon(Icons.settings_outlined),
+                icon: PackIcon('settings'),
               ),
               if (!split)
                 IconButton(
                   tooltip: station == null ? tr('房间成员') : tr('在线成员'),
                   onPressed: () => _drawers.currentState?.openEndDrawer(),
-                  icon: const Icon(Icons.group_outlined),
+                  icon: PackIcon('members'),
                 ),
             ],
           ),
@@ -1307,7 +1333,7 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.forum_outlined, color: soft, size: 42),
+                        PackIcon('chat', color: soft, size: 42),
                         const SizedBox(height: 16),
                         Text(
                           station != null
@@ -1417,7 +1443,7 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
                 children: [
                   IconButton(
                     tooltip: s.fileHint,
-                    icon: const Icon(Icons.attach_file, size: 20),
+                    icon: PackIcon('attach', size: 20),
                     visualDensity: VisualDensity.compact,
                     onPressed: s.canAttach
                         ? () => pickAttachment(context, s)
@@ -1425,7 +1451,7 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
                   ),
                   IconButton(
                     tooltip: '提及成员',
-                    icon: const Icon(Icons.alternate_email_rounded, size: 20),
+                    icon: PackIcon('mention', size: 20),
                     visualDensity: VisualDensity.compact,
                     onPressed: writable && s.chat.members.isNotEmpty
                         ? _mention
@@ -1435,11 +1461,9 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
               ),
               suffixIcon: IconButton(
                 onPressed: writable ? _send : null,
-                icon: Icon(
-                  s.chat.editing == null
-                      ? Icons.send_rounded
-                      : Icons.check_rounded,
-                ),
+                icon: s.chat.editing == null
+                    ? PackIcon('send')
+                    : const Icon(Icons.check_rounded),
                 tooltip: s.chat.editing == null ? '发送' : '保存',
               ),
             ),
@@ -1494,143 +1518,152 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
         drawer: active && !wide
             ? Drawer(child: SafeArea(child: _side()))
             : null,
-        body: SafeArea(
-          child: !active
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+        body: BackdropBody(
+          hidden: _hidden,
+          child: SafeArea(
+            child: !active
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 20),
+                        Text(s.phase == Phase.waiting ? '等待房主批准…' : '正在连接…'),
+                        TextButton(
+                          onPressed: () => s.leave(),
+                          child: const Text('取消'),
+                        ),
+                      ],
+                    ),
+                  )
+                : Column(
                     children: [
-                      const CircularProgressIndicator(),
-                      const SizedBox(height: 20),
-                      Text(s.phase == Phase.waiting ? '等待房主批准…' : '正在连接…'),
-                      TextButton(
-                        onPressed: () => s.leave(),
-                        child: const Text('取消'),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            if (wide) SizedBox(width: 284, child: _side()),
+                            Expanded(child: _chat(wide)),
+                            if (split)
+                              SizedBox(
+                                width: 245,
+                                child: ColoredBox(
+                                  color: look.pane('members', panel),
+                                  child: ListView(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    children: _members(),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          vertical: 10,
+                          horizontal: wide ? 12 : 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: skin('panel', panel),
+                          border: const Border(top: BorderSide(color: edge)),
+                        ),
+                        child: Row(
+                          children: [
+                            if (wide)
+                              Expanded(
+                                child: Text(
+                                  s.station != null
+                                      ? '  ${s.site.host} · ${s.station!.summary}'
+                                      : '  直连 ${s.peers.values.where((p) => p.connected).length} / ${s.peers.length}   ·   ${s.site.host}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: soft),
+                                ),
+                              ),
+                            if (!s.listenOnly)
+                              ListenableBuilder(
+                                listenable: board,
+                                builder: (context, _) => IconButton(
+                                  tooltip: board.live
+                                      ? '停止音效或应用分享'
+                                      : '音效板 · 应用声音',
+                                  onPressed: board.live
+                                      ? () => board.stop()
+                                      : () => board.open(context),
+                                  icon: board.live
+                                      ? const Icon(
+                                          Icons.stop_circle,
+                                          color: Colors.amber,
+                                        )
+                                      : PackIcon(
+                                          'soundboard',
+                                          color: skin('accent', mint),
+                                        ),
+                                ),
+                              ),
+                            if (!s.listenOnly)
+                              IconButton(
+                                tooltip: s.pushMode ? '切回点击开麦' : '启用按住说话',
+                                icon: PackIcon(
+                                  'pushToTalk',
+                                  tint: s.pushMode,
+                                  color: s.pushMode ? mint : soft,
+                                ),
+                                onPressed: () => pushMode(!s.pushMode),
+                              ),
+                            if (wide && !s.listenOnly)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 14),
+                                child: Text(
+                                  s.pushMode
+                                      ? (options.keys[0] == 0
+                                            ? '按住麦克风按钮说话'
+                                            : '按住 ${bindings[options.keys[0]]} 说话')
+                                      : '按住说话',
+                                  style: TextStyle(
+                                    color: s.pushMode ? mint : soft,
+                                  ),
+                                ),
+                              ),
+                            IconButton(
+                              tooltip: mix.deaf ? '恢复扬声器' : '关闭扬声器',
+                              onPressed: silence,
+                              icon: mix.deaf
+                                  ? PackIcon(
+                                      'speaker',
+                                      off: true,
+                                      fallbackIcon: Icons.volume_off,
+                                      color: Colors.amber,
+                                    )
+                                  : PackIcon('speaker', color: soft),
+                            ),
+                            Flexible(
+                              flex: wide ? 0 : 1,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: micControl(),
+                              ),
+                            ),
+                            if (!wide) const SizedBox(width: 1),
+                            const SizedBox(width: 8),
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                backgroundColor: const Color(0xff412634),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                foregroundColor: const Color(0xffffa3b2),
+                              ),
+                              onPressed: _exit,
+                              icon: PackIcon('leave'),
+                              label: Text(wide && s.host ? '结束房间' : tr('离开')),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                )
-              : Column(
-                  children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          if (wide) SizedBox(width: 284, child: _side()),
-                          Expanded(child: _chat(wide)),
-                          if (split)
-                            SizedBox(
-                              width: 245,
-                              child: ColoredBox(
-                                color: skin('panel', panel),
-                                child: ListView(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  children: _members(),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        vertical: 10,
-                        horizontal: wide ? 12 : 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: skin('panel', panel),
-                        border: const Border(top: BorderSide(color: edge)),
-                      ),
-                      child: Row(
-                        children: [
-                          if (wide)
-                            Expanded(
-                              child: Text(
-                                s.station != null
-                                    ? '  ${s.site.host} · ${s.station!.summary}'
-                                    : '  直连 ${s.peers.values.where((p) => p.connected).length} / ${s.peers.length}   ·   ${s.site.host}',
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: soft),
-                              ),
-                            ),
-                          if (!s.listenOnly)
-                            ListenableBuilder(
-                              listenable: board,
-                              builder: (context, _) => IconButton(
-                                tooltip: board.live
-                                    ? '停止音效或应用分享'
-                                    : '音效板 · 应用声音',
-                                onPressed: board.live
-                                    ? () => board.stop()
-                                    : () => board.open(context),
-                                icon: Icon(
-                                  board.live
-                                      ? Icons.stop_circle
-                                      : Icons.graphic_eq_rounded,
-                                  color: board.live ? Colors.amber : mint,
-                                ),
-                              ),
-                            ),
-                          if (!s.listenOnly)
-                            IconButton(
-                              tooltip: s.pushMode ? '切回点击开麦' : '启用按住说话',
-                              icon: Icon(
-                                Icons.touch_app_rounded,
-                                color: s.pushMode ? mint : soft,
-                              ),
-                              onPressed: () => pushMode(!s.pushMode),
-                            ),
-                          if (wide && !s.listenOnly)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 14),
-                              child: Text(
-                                s.pushMode
-                                    ? (options.keys[0] == 0
-                                          ? '按住麦克风按钮说话'
-                                          : '按住 ${bindings[options.keys[0]]} 说话')
-                                    : '按住说话',
-                                style: TextStyle(
-                                  color: s.pushMode ? mint : soft,
-                                ),
-                              ),
-                            ),
-                          IconButton(
-                            tooltip: mix.deaf ? '恢复扬声器' : '关闭扬声器',
-                            onPressed: silence,
-                            icon: Icon(
-                              mix.deaf
-                                  ? Icons.volume_off
-                                  : Icons.volume_up_outlined,
-                              color: mix.deaf ? Colors.amber : soft,
-                            ),
-                          ),
-                          Flexible(
-                            flex: wide ? 0 : 1,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: micControl(),
-                            ),
-                          ),
-                          if (!wide) const SizedBox(width: 1),
-                          const SizedBox(width: 8),
-                          TextButton.icon(
-                            style: TextButton.styleFrom(
-                              backgroundColor: const Color(0xff412634),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(11),
-                              ),
-                              foregroundColor: const Color(0xffffa3b2),
-                            ),
-                            onPressed: _exit,
-                            icon: const Icon(Icons.call_end),
-                            label: Text(wide && s.host ? '结束房间' : tr('离开')),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+          ),
         ),
       ),
     );

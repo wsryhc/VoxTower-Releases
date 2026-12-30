@@ -60,17 +60,26 @@ $win = [ordered]@{
 }
 foreach ($name in 'LICENSE','web/index.html','web/voxtower.js','nginx.conf','README.md'){ $win[$name]=$assets[$name] }
 Write-VoxTowerServerZip $win "$root\dist\VoxTower-Server-Windows-x64.zip"
-$webZip = "$root\dist\VoxTower-Web-V35.zip"
+$webZip = "$root\dist\VoxTower-Web-V36.zip"
 Compress-Archive -LiteralPath $assets['LICENSE'],$assets['web/voxtower.js'],$assets['web/index.html'] -DestinationPath $webZip -Force
 Write-Output "Web bundle: $webZip"
 
 # Ship the same set of editable examples alongside the standalone tutorial.
 $examples = [ordered]@{
     'README.md'="$root\plugins\README.md"
+    'make-style.cjs'="$root\plugins\make-style.cjs"
     'LICENSE'="$root\LICENSE"
 }
-foreach ($name in 'night','language','replies','chimes','board','board-signed') {
+foreach ($name in 'night','language','replies','chimes','board','board-signed','starwave','star-icons','arrival') {
     $examples["$name.voxpack"]="$root\plugins\$name.voxpack"
+}
+# Keep the two browser wallpapers identical to the images in the native theme.
+$sample = Get-Content -Raw -Encoding UTF8 -LiteralPath "$root\plugins\starwave.voxpack" | ConvertFrom-Json
+$art = New-Item -ItemType Directory -Force -Path "$root\dist\plugin-wallpapers"
+foreach ($view in 'desktop','mobile') {
+    $image = Join-Path $art.FullName "starwave-$view.webp"
+    [IO.File]::WriteAllBytes($image, [Convert]::FromBase64String($sample.data.$view))
+    $examples["wallpapers/starwave-$view.webp"] = $image
 }
 Write-VoxTowerServerZip $examples "$root\dist\VoxTower-Plugin-Examples.zip"
 Copy-Item -LiteralPath $examples['README.md'] -Destination "$root\dist\PLUGIN-DEVELOPMENT.md" -Force

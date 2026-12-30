@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr/qr.dart';
 import 'invitation.dart';
+import 'packs.dart';
 import 'session.dart';
 
 class InvitePanel extends StatefulWidget {
@@ -77,7 +78,7 @@ class _InvitePanelState extends State<InvitePanel> {
         const SizedBox(height: 10),
         FilledButton.icon(
           onPressed: valid ? copy : null,
-          icon: const Icon(Icons.link),
+          icon: PackIcon('invite'),
           label: Text(s.lanSite != null ? '复制手机 / 电脑邀请' : '复制邀请链接'),
         ),
         if (local)
@@ -87,7 +88,7 @@ class _InvitePanelState extends State<InvitePanel> {
             onPressed: valid
                 ? () => setState(() => expanded = !expanded)
                 : null,
-            icon: const Icon(Icons.qr_code_rounded),
+            icon: PackIcon('qr'),
             label: Text(expanded ? '收起二维码' : '扫码邀请'),
           ),
           if (valid && expanded) ...[

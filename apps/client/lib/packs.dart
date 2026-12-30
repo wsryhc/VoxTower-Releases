@@ -1,4 +1,6 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -10,8 +12,11 @@ import 'call_options.dart';
 import 'sound_clip.dart';
 import 'verified.dart';
 
+part 'appearance.dart';
+
 const packTypes = {
   'theme': '主题',
+  'icons': '图标包',
   'language': '语言包',
   'sounds': '提示语音包',
   'soundboard': '频道音效包',
@@ -44,7 +49,6 @@ const terms = {
   '文字频道',
   '关闭扬声器',
 };
-const cues = {'mute', 'unmute', 'poke'};
 
 class VoxPack {
   VoxPack._(this.kind, this.name, this.entries, this.quick, this.raw);
@@ -52,11 +56,22 @@ class VoxPack {
   bool verified = false;
   static Future<VoxPack> loadChecked(Uint8List bytes) async {
     final decoded = await pluginPayload(bytes);
-    return parse(decoded.$1)..verified = decoded.$2;
+    final pack = parse(decoded.$1)..verified = decoded.$2;
+    if (pack.kind == 'theme' || pack.kind == 'icons') {
+      for (final e in pack.entries.entries) {
+        final icon = pack.kind == 'icons';
+        if (!icon && !_art.contains(e.key)) continue;
+        final b = base64Decode(e.value);
+        (await _decodeArt(b, 96, 0, icon: icon)).dispose();
+        if (icon) pack.iconBytes[e.key] = b;
+      }
+    }
+    return pack;
   }
 
   final Map<String, String> entries;
   final QuickPack? quick;
+  final iconBytes = <String, Uint8List>{};
   static bool _plain(String text, int max) =>
       text.trim().isNotEmpty &&
       text.runes.length <= max &&
@@ -109,24 +124,13 @@ class VoxPack {
       if (v is! String) throw const FormatException();
       final ok = switch (kind) {
         'language' => terms.contains(k) && _plain(v, 32),
-        'theme' =>
-          const {'accent', 'background', 'panel'}.contains(k) &&
-              RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(v),
-        'sounds' => cues.contains(k) && _wav(v),
+        'theme' => _art.contains(k) ? _packImage(v) : _validOption(k, v),
+        'icons' => _icons.containsKey(k) && _packImage(v, icon: true),
+        'sounds' => _eventLabels.containsKey(k) && _wav(v),
         _ => false,
       };
       if (!ok) throw const FormatException();
       values[k] = v;
-    }
-    if (kind == 'theme') {
-      for (final e in values.entries) {
-        final l = Color(
-          int.parse('ff${e.value.substring(1)}', radix: 16),
-        ).computeLuminance();
-        if (e.key == 'accent' ? l < .35 : l > .12) {
-          throw const FormatException();
-        }
-      }
     }
     return VoxPack._(kind, m['name'], values, null, raw);
   }
@@ -135,7 +139,7 @@ class VoxPack {
 final packs = PackStore();
 String tr(String key) => packs.items['language']?.entries[key] ?? key;
 Color skin(String key, Color fallback) {
-  final v = packs.items['theme']?.entries[key];
+  final v = look.get(key);
   return v == null
       ? fallback
       : Color(int.parse('ff${v.substring(1)}', radix: 16));
@@ -147,22 +151,46 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
   final items = <String, VoxPack>{};
   Directory? folder;
   bool busy = false;
+  final _stamps = <String, (String, DateTime, int)>{};
+  Future<void> setLook(
+    Map<String, String> values,
+    bool defaults,
+    bool keep,
+    Uint8List? b,
+  ) async {
+    if (folder == null) await load();
+    await look.save(values, useDefaults: defaults, keepPhoto: keep, photo: b);
+    notifyListeners();
+  }
+
   File file(String key) => File('${folder!.path}/$key.voxpack');
   Future<void> load() async {
     try {
       folder ??= await Directory(
         '${(await getApplicationSupportDirectory()).path}/packs',
       ).create(recursive: true);
+      bool changed = false;
+      try {
+        changed = await look.load();
+      } catch (_) {}
       final next = <String, VoxPack>{};
       for (final k in packTypes.keys) {
         final f = file(k);
         if (!await f.exists() || await f.length() > packLimit) continue;
         try {
+          final stat = await f.stat();
+          final stamp = (f.path, stat.modified, stat.size);
+          if (_stamps[k] == stamp && items.containsKey(k)) {
+            next[k] = items[k]!;
+            continue;
+          }
           final p = await VoxPack.loadChecked(await f.readAsBytes());
+          _stamps[k] = stamp;
           if (p.kind == k) next[k] = p;
         } catch (_) {}
       }
-      if (next.length == items.length &&
+      if (!changed &&
+          next.length == items.length &&
           next.entries.every(
             (e) =>
                 items[e.key]?.raw == e.value.raw &&
@@ -198,9 +226,16 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> cue(String event) async {
+  final _presenceClock = Stopwatch()..start();
+  int _lastCue = -1000;
+  Future<void> cue(String event, {bool preview = false}) async {
     final data = items['sounds']?.entries[event];
     if (data == null) return;
+    if (!preview && (event == "join" || event == "leave")) {
+      final now = _presenceClock.elapsedMilliseconds;
+      if (now - _lastCue < 750) return;
+      _lastCue = now;
+    }
     try {
       await bridge.invokeMethod<void>('playCue', base64Decode(data));
     } catch (_) {}
@@ -211,6 +246,7 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
       if (!items.containsKey(key)) return;
       await file(key).delete();
       items.remove(key);
+      _stamps.remove(key);
       notifyListeners();
     } catch (_) {
       notice('无法删除插件，请检查文件权限。');
@@ -264,18 +300,36 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
         builder: (c) => AlertDialog(
           title: Text('安装${packTypes[p.kind]}？'),
           content: SingleChildScrollView(
-            child: Text(
-              [
-                p.name,
-                p.verified ? '已验证本项目发布签名' : '未签名 · 请确认文件来源可信。',
-                if (old != null) '将替换「${old.name}」',
-                if (p.quick != null)
-                  '${p.quick!.replies.length} 条快捷回复'
-                else
-                  p.entries.keys.join(' · '),
-                if (p.kind == 'soundboard') '音效会出现在音效板，开麦后点击才会发送给频道。',
-                '只在本机使用，不运行脚本。',
-              ].join('\n\n'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (p.kind == 'theme') ArtPreview(p.entries),
+                if (p.kind == 'icons')
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final b in p.iconBytes.values)
+                        Image.memory(b, width: 26, height: 26),
+                    ],
+                  ),
+                Text(
+                  [
+                    p.name,
+                    if (p.kind == 'theme' &&
+                        (look.local != null || look.overrides.isNotEmpty))
+                      '个人背景和配色优先，可在外观中选择「使用插件原样」。',
+                    p.verified ? '已验证本项目发布签名' : '未签名 · 请确认文件来源可信。',
+                    if (old != null) '将替换「${old.name}」',
+                    if (p.quick != null)
+                      '${p.quick!.replies.length} 条快捷回复'
+                    else
+                      p.entries.keys.join(' · '),
+                    if (p.kind == 'soundboard') '音效会出现在音效板，开麦后点击才会发送给频道。',
+                    '只在本机使用，不运行脚本。',
+                  ].join('\n\n'),
+                ),
+              ],
             ),
           ),
           actions: [
@@ -296,7 +350,15 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
       final tmp = File('${dest.path}.$pid.tmp');
       await tmp.writeAsBytes(bytes, flush: true);
       await tmp.rename(dest.path);
+      _stamps.remove(p.kind);
       items[p.kind] = p;
+      if (p.kind == 'theme' && look.defaults) {
+        await look.save(
+          look.overrides.map((k, v) => MapEntry(k, v)),
+          useDefaults: false,
+          keepPhoto: true,
+        );
+      }
       notifyListeners();
       notice('已安装 ${p.name}');
     } catch (_) {
@@ -320,11 +382,16 @@ class PackPanel extends StatelessWidget {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        const Text('打开 .voxpack 文件后确认安装。支持主题、语言、提示语音、频道音效和快捷回复，每类可启用一个。'),
+        const Text('打开 .voxpack 文件后确认安装。支持主题、图标、语言、提示语音、频道音效和快捷回复，每类可启用一个。'),
         const SizedBox(height: 14),
+        OutlinedButton.icon(
+          onPressed: () => editLook(context),
+          icon: PackIcon('appearance'),
+          label: const Text('外观与背景'),
+        ),
         FilledButton.icon(
           onPressed: () => packs.install(pick: true),
-          icon: const Icon(Icons.file_open_outlined),
+          icon: PackIcon('install'),
           label: const Text('从文件安装'),
         ),
         for (final p in packs.items.values)
@@ -339,11 +406,19 @@ class PackPanel extends StatelessWidget {
               icon: const Icon(Icons.delete_outline),
               onPressed: () => packs.remove(p.kind),
             ),
-            onTap: p.kind == 'sounds'
-                ? () => packs.cue(p.entries.keys.first)
-                : null,
+            onTap: p.kind == 'theme' ? () => editLook(context) : null,
           ),
-        if (packs.items.containsKey('sounds')) const Text('点语音包试听第一条提示。'),
+        if (packs.items['sounds'] case final VoxPack sound)
+          Wrap(
+            spacing: 5,
+            children: [
+              for (final key in sound.entries.keys)
+                ActionChip(
+                  label: Text('试听 · ${_eventLabels[key]!}'),
+                  onPressed: () => packs.cue(key, preview: true),
+                ),
+            ],
+          ),
       ],
     ),
   );

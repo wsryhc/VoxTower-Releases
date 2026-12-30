@@ -431,6 +431,28 @@
     #pad-volume{flex:1}#pad-note{color:var(--mint)}
     #pad-list button:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}
     #pad-open[aria-pressed=true],#pad-stop{color:#ffb9bf;background:#542735}
+    /* The wallpaper is a local, pre-sized blob. Dialogs and mobile drawers stay solid. */
+    #looks-home{font-size:13px;padding:7px 11px}
+    #setting-3 .colors{display:flex;flex-wrap:wrap;gap:10px}
+    #setting-3 .colors label{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:11px;padding:5px 10px}
+    #setting-3 input[type=color]{width:30px;height:30px;min-width:30px;cursor:pointer;padding:0;border:0;background:none}
+    #setting-3 label.row{justify-content:space-between;flex-wrap:nowrap;min-height:38px;gap:12px}
+    #setting-3 label.row input{flex:1;min-width:45px}
+    #setting-3 output{min-width:38px;text-align:right}
+    #look-preview:before{content:"";position:absolute;inset:0;background:var(--preview);filter:blur(var(--softness));z-index:-1}#look-preview{isolation:isolate;position:relative;overflow:hidden;height:124px;border-radius:13px;padding:12px;display:flex;align-items:end;background:var(--bg) center/cover}
+    #look-preview span{border-radius:10px;padding:8px 13px;font-size:14px}
+    #look-note{margin:0;color:#ffcf92}
+    html.styled #chat-form button#send,html.styled #join,html.styled #apply,html.styled #voice-save{background:var(--mint);color:#121327}
+    html.styled #playback .tabs button[aria-selected=true],html.styled #channels .channel:not(.secondary){background:color-mix(in srgb,var(--mint) 20%,var(--panel));color:var(--mint);box-shadow:inset 3px 0 var(--mint)}
+    html.styled #home .empty .row button:first-child{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 24%,var(--panel))}
+    html.styled #home .chat{background:var(--bg)}
+    html.wall #room,html.wall #home{background:var(--art) var(--position) center/cover no-repeat var(--bg)}
+    html.wall #room .chat,html.wall #home .chat{background:var(--veil)}
+    html.wall .chat header.row{background:transparent}
+    html.wall .empty p{color:var(--fg)}html.wall .empty .beacon{display:none}html.wall .empty{margin: auto 0 16vh;text-shadow:0 2px 12px #111533}@media(max-height:600px){html.wall .empty{margin:auto}}
+    html.wall #messages p:not(:hover):not(.highlight){background-color:var(--bubble)}
+    @media(min-width:781px){html.wall .nav{background:var(--sidebar)}html.wall .people{background:var(--members)}}
+    @media(max-width:440px){#playback .tabs button .glyph{display:none}#home header small{display:none}}
   </style>
 </head>
 <body>
@@ -446,10 +468,10 @@
       <h3>服务器收藏</h3>
       <div id="favorites"></div>
       <small id="book-error" role="alert" hidden></small>
-      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V35</small></div></div>
+      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V36</small></div></div>
     </aside>
     <div class="chat">
-      <header class="row"><button id="menu" class="mobile secondary" aria-label="服务器与收藏">☰</button><h2>聊天</h2><small>●　未连接</small></header>
+      <header class="row"><button id="menu" class="mobile secondary" aria-label="服务器与收藏">☰</button><h2>聊天</h2><button class="secondary" id="looks-home">外观</button><small>●　未连接</small></header>
       <div class="empty">
         <svg class="beacon" viewBox="0 0 440 208" fill="none" aria-hidden="true">
           <defs>
@@ -487,7 +509,7 @@
   </section>
   <div id="lobby" hidden>
     <section class="card" role="dialog" aria-modal="true" aria-labelledby="entry-title">
-      <div class="row"><h2 id="entry-title">加入临时房</h2><span class="build">Web V35</span><button id="dismiss" aria-label="关闭">×</button></div>
+      <div class="row"><h2 id="entry-title">加入临时房</h2><span class="build">Web V36</span><button id="dismiss" aria-label="关闭">×</button></div>
       <div id="kinds"><button type="button" id="temporary" aria-pressed="true">加入临时房</button><button type="button" id="permanent" aria-pressed="false">常驻服务器</button></div>
       <form id="entry" autocomplete="off">
         <label class="field">你的昵称<input id="nick" placeholder="输入昵称" maxlength="48" required></label>
@@ -604,7 +626,7 @@
 </dialog>
 <dialog id="playback" aria-labelledby="settings-title">
    <div class="row"><h2 id="settings-title">设置</h2><button class="secondary" id="close-settings">关闭</button></div>
-   <div class="tabs"><button class="secondary" data-tab="0"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M8 5a4 4 0 018 0v6a4 4 0 01-8 0ZM5 10v1a7 7 0 0014 0v-1M12 18v4M9 22h6"/></svg>输入</button><button class="secondary" data-tab="1"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 16v-5a9 9 0 0118 0v5M3 14a2 2 0 012-2h3v8H5a2 2 0 01-2-2ZM21 14a2 2 0 00-2-2h-3v8h3a2 2 0 002-2Z"/></svg>输出</button><button class="secondary" data-tab="2"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M2 6h20v13H2ZM6 10h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8"/></svg>快捷键</button></div>
+   <div class="tabs"><button class="secondary" data-tab="0"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M8 5a4 4 0 018 0v6a4 4 0 01-8 0ZM5 10v1a7 7 0 0014 0v-1M12 18v4M9 22h6"/></svg>输入</button><button class="secondary" data-tab="1"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 16v-5a9 9 0 0118 0v5M3 14a2 2 0 012-2h3v8H5a2 2 0 01-2-2ZM21 14a2 2 0 00-2-2h-3v8h3a2 2 0 002-2Z"/></svg>输出</button><button class="secondary" data-tab="2"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M2 6h20v13H2ZM6 10h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8"/></svg>快捷键</button><button class="secondary" data-tab="3"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>外观</button></div>
    <section id="setting-0">
      <button id="room-setup" class="secondary">输入设备、声音模式与试音</button>
      <small id="listen-hint" hidden>仅收听时不可使用输入设置。</small>
@@ -643,6 +665,17 @@
      <small>音效键仅在网页有焦点且已开麦时生效，按本页音效列表顺序播放。</small>
      <label class="field">音效 1<select id="key-3"></select></label><label class="field">音效 2<select id="key-4"></select></label><label class="field">音效 3<select id="key-5"></select></label><label class="field">音效 4<select id="key-6"></select></label>
      <button id="reset-keys" class="secondary">恢复默认</button>
+   </section>
+   <section id="setting-3" hidden>
+     <div id="look-preview"><span>星光频道　·　晚上好，开麦吗？</span></div>
+     <div class="row"><button class="secondary" id="look-pick">选择图片</button><button class="secondary" id="look-remove">移除图片</button>
+       <input hidden type="file" id="look-file" accept="image/png,image/jpeg,image/webp">
+       <small>只保存在此浏览器，不上传</small>
+     </div>
+     <div class="colors"></div>
+     <div id="look-sliders"></div>
+     <small id="look-note" role="status"></small>
+     <div class="row"><button class="secondary" id="look-reset">恢复默认</button><button id="look-save" style="margin-left:auto">保存外观</button></div>
    </section>
    <p class="warning" id="settings-note" hidden></p>
  </dialog>
@@ -915,6 +948,144 @@
   tabs[0].click();
   byId('mixer').onclick=()=>byId('playback').showModal();
   byId('close-settings').onclick=()=>byId('playback').close();
+  // Browser appearance is independent of the voice session and server.
+  (()=>{
+    const root=document.documentElement, tab=byId('setting-3'), view=byId('look-preview');
+    const note=byId('look-note'), pick=byId('look-file'), save=byId('look-save');
+    const colors={bg:['背景','#171823'],panel:['面板','#12131e'],mint:['强调色','#aca2ff'],fg:['文字','#f3f3fc'],live:['说话','#65dec0']};
+    const levels={position:['左右定位',0,100,50],shade:['暗色遮罩',15,85,35],blur:['模糊',0,16,0],chat:['聊天底色',0,100,15],sidebar:['频道栏',20,100,74],members:['成员栏',20,100,66],bubble:['消息气泡',0,100,34]};
+    let current={},draft={},previewURL,activeURL,dirty=false,epoch=0,loading=false;
+    const inputs={};
+    const defaults=()=>Object.fromEntries(Object.entries({...colors,...levels}).map(([k,a])=>[k,a.at(-1)]));
+    const lum=c=>c.slice(1).match(/../g).reduce((l,s,i)=>{
+      const t=parseInt(s,16)/255;
+      return l+[.2126,.7152,.0722][i]*(t<=.04045?t/12.92:((t+.055)/1.055)**2.4);
+    },0);
+    const valid=a=>Object.keys(colors).every(k=>/^#[0-9a-f]{6}$/i.test(a[k])&&
+      (['bg','panel'].includes(k)?lum(a[k])<=.12:lum(a[k])>=(k==='fg' ? .65 : .35)))&&
+      Object.entries(levels).every(([k,[,min,max]])=>Number.isInteger(a[k])&&a[k]>=min&&a[k]<=max);
+    function storeLook(value){
+      return new Promise((resolve,reject)=>{
+        const r=indexedDB.open('vox-appearance',1);
+        r.onupgradeneeded=()=>r.result.createObjectStore('local');
+        r.onerror=r.onblocked=()=>reject();
+        r.onsuccess=()=>{
+          const db=r.result,tx=db.transaction('local',value?'readwrite':'readonly'),s=tx.objectStore('local');
+          const op=value?value.reset?s.delete('style'):s.put(value,'style'):s.get('style');
+          tx.oncomplete=()=>{db.close();resolve(op.result)};
+          tx.onabort=()=>{db.close();reject()};
+        };
+      });
+    }
+    const alpha=(hex,p)=>hex+Math.round(p*2.55).toString(16).padStart(2,'0');
+    const veil=a=>'linear-gradient('+alpha(a.bg,a.chat)+' 0 100%),linear-gradient('+alpha('#000000',a.shade)+' 0 100%)';
+    function paint(){
+      if(activeURL)URL.revokeObjectURL(activeURL);
+      activeURL=null;
+      const a=current;
+      root.classList.toggle('styled',!!a.bg);
+      for(const k of [...Object.keys(colors),'accent','art','position','veil','sidebar','members','bubble'])root.style.removeProperty('--'+k);
+      if(a.bg){
+        for(const k of Object.keys(colors))root.style.setProperty('--'+k,a[k]);
+        root.style.setProperty('--accent',a.mint);
+        if(a.image&&!document.hidden){
+          activeURL=URL.createObjectURL(a.image);
+          root.style.setProperty('--art','url("'+activeURL+'")');
+          root.style.setProperty('--position',a.position+'%');
+          root.style.setProperty('--veil',veil(a));
+          for(const k of ['sidebar','members','bubble'])root.style.setProperty('--'+k,alpha(a.panel,a[k]));
+        }
+      }
+      root.classList.toggle('wall',!!activeURL);
+    }
+    function preview(){
+      const a=draft;
+      note.textContent=valid(a)?'':'请选较深的背景和面板，以及较亮的文字、强调色和说话颜色。';
+      save.disabled=!valid(a)||loading;
+      byId('look-sliders').hidden=byId('look-remove').hidden=!a.original;
+      view.style.setProperty('--preview',a.original?veil(a)+',url("'+previewURL+'") '+a.position+'% center/cover':a.bg);view.style.setProperty('--softness',(a.original?a.blur/4:0)+'px');
+      view.firstChild.style.cssText='color:'+a.fg+';background:'+alpha(a.panel,a.original?a.bubble:100)+';border-left:3px solid '+a.mint;
+      for(const k of Object.keys(levels)){
+        const el=inputs[k],spec=levels[k];
+        el.style.setProperty('--fill',(a[k]-spec[1])*100/(spec[2]-spec[1])+'%');
+        el.nextElementSibling.value=a[k]+(k==='blur'?'':'%');
+      }
+    }
+    function show(a){
+      draft={...defaults(),...a};
+      if(previewURL)URL.revokeObjectURL(previewURL);
+      previewURL=draft.original?URL.createObjectURL(draft.original):null;
+      for(const k of Object.keys(inputs))inputs[k].value=draft[k];
+      preview();
+    }
+    for(const [k,[label,min,max]] of Object.entries({...colors,...levels})){
+      const input=inputs[k]=document.createElement('input'),row=document.createElement('label');
+      row.append(label,input);
+      if(k in colors){input.type='color';tab.querySelector('.colors').append(row)}
+      else{
+        row.className='row';input.type='range';input.min=min;input.max=max;
+        row.append(document.createElement('output'));byId('look-sliders').append(row);
+      }
+      input.oninput=()=>{dirty=true;delete draft.reset;draft[k]=k in colors?input.value:+input.value;preview()};
+    }
+    const webp=c=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(),'image/webp',.88));
+    async function resize(file,blur=0){
+      const url=URL.createObjectURL(file),probe=new Image();
+      try{
+        await new Promise((res,rej)=>{probe.onload=res;probe.onerror=rej;probe.src=url});
+        if(Math.max(probe.naturalWidth,probe.naturalHeight)>8192||probe.naturalWidth*probe.naturalHeight>24000000)throw Error();
+      }finally{URL.revokeObjectURL(url);probe.removeAttribute('src')}
+      const img=await createImageBitmap(file);
+      try{
+        const c=document.createElement('canvas'),x=c.getContext('2d');
+        const factor=Math.min(1,(matchMedia('(max-width:740px)').matches?1280:1600)/Math.max(img.width,img.height));
+        c.width=Math.max(1,Math.round(img.width*factor));c.height=Math.max(1,Math.round(img.height*factor));
+        if(blur){
+          if(!('filter' in x))throw Error('此浏览器不支持模糊，请将模糊设为 0。');
+          x.filter='blur('+blur+'px)';
+        }
+        x.drawImage(img,0,0,c.width,c.height);
+        return await webp(c);
+      }finally{img.close()}
+    }
+    byId('look-pick').onclick=()=>pick.click();
+    pick.onchange=async()=>{
+      const f=pick.files[0];pick.value='';if(!f)return;
+      const id=++epoch;
+      loading=true;preview();
+      try{
+        if(!/^image\/(jpeg|webp|png)$/.test(f.type)||f.size>10485760)throw Error();
+        const original=await resize(f);
+        if(id===epoch){dirty=true;show({...draft,original,reset:false})}
+      }catch{note.textContent='请选择 10 MiB、2400 万像素以内的 JPG、PNG 或 WebP，最长边 8192。'}
+      finally{if(id===epoch){loading=false;save.disabled=!valid(draft)}}
+    };
+    byId('look-remove').onclick=()=>{epoch++;loading=false;dirty=true;show({...draft,original:null,image:null})};
+    byId('look-reset').onclick=()=>{epoch++;loading=false;dirty=true;show({reset:true})};
+    save.onclick=async()=>{
+      if(loading||!valid(draft))return;
+      const next={...draft};
+      save.disabled=loading=true;tab.inert=true;
+      try{
+        next.image=next.blur&&next.original?await resize(next.original,next.blur):next.original;
+        await storeLook(next);
+        current=next.reset?{}:next;paint();dirty=false;
+        note.textContent='外观已保存到此浏览器。';
+      }catch(e){note.textContent=e?.message?.startsWith('此浏览器')?e.message:'保存失败，请检查浏览器存储权限与剩余空间。'}
+      finally{tab.inert=false;loading=false;save.disabled=!valid(draft)}
+    };
+    const open=()=>{dirty=false;document.querySelector('[data-tab="3"]').click();byId('playback').showModal()};
+    byId('looks-home').onclick=open;
+    byId('playback').addEventListener('close',()=>{epoch++;dirty=false;loading=false;show({})});
+    document.querySelector('[data-tab="3"]').addEventListener('click',()=>{if(!dirty)show(current)});
+    document.addEventListener('visibilitychange',()=>{if(current.image)paint()});
+    show({});
+    storeLook().then(a=>{
+      if(a&&valid(a)&&(!a.original||a.original instanceof Blob)&&(!a.image||a.image instanceof Blob)){
+        current=a;paint();if(!dirty&&!tab.hidden&&byId('playback').open)show(a);
+      }
+    }).catch(()=>{note.textContent='此浏览器不允许保存本地外观。'});
+  })();
   window.voxPause=(node,muted)=>node.port.postMessage(muted);
   window.voxDispose=node=>{node.port.postMessage('stop');node.disconnect();node.port.close()};
   window.voxThreshold=(node,value)=>node.port.postMessage(value);

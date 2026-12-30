@@ -1,4 +1,4 @@
-# VoxTower V35 · 宝塔 Nginx 常驻服与临时房
+# VoxTower V36 · 宝塔 Nginx 常驻服与临时房
 
 这个包用于 Linux x86_64 和 systemd。沿用原来的 VoxTower 域名、站点和 HTTPS 证书即可。下面以 `voice.example.com` 为示例，使用时换成自己的小写域名。所有安装操作都在服务器终端执行，已使用 root 登录时可以省略 sudo。
 
@@ -10,13 +10,13 @@
 
 下文的「服务器管理」在V34 客户端中叫「权限管理」，旧版在同一操作菜单中选择具体项目。新界面兼容 V34 核心。
 
-## V35 升级和带宽保护
+## V36 升级和带宽保护
 
-**已运行 V34 核心**　下载 [VoxTower-Web-V35.zip](https://github.com/wsryhc/VoxTower-Releases/releases/download/v35/VoxTower-Web-V35.zip)，先备份旧网页，再将 voxtower.js 和 index.html 依次替换到当前网页目录。标准 Linux 路径是 /opt/voxtower/web/。不需要更换核心、重启服务或重新配置 Nginx。刷新首页确认显示 Web V35，若仍显示旧版，请检查浏览器与反向代理缓存。使用新版 Windows 和 Android 客户端即可看到新的管理分组。
+**已运行 V34 或 V35 核心**　下载 [VoxTower-Web-V36.zip](https://github.com/wsryhc/VoxTower-Releases/releases/download/v36/VoxTower-Web-V36.zip)，先备份旧网页，再将 voxtower.js 和 index.html 依次替换到当前网页目录。标准 Linux 路径是 /opt/voxtower/web/。不需要更换核心、重启服务或重新配置 Nginx。刷新首页确认显示 Web V36，若仍显示旧版，请检查浏览器与反向代理缓存。新版网页首页会显示「外观」入口。图片、图标和个人配色保存在使用者设备上，无需为主题开放上传目录。
 
 **V33 及更早版本或需要完整升级**　仅更新网页不会补齐旧核心缺少的切网恢复和带宽保护。先安排维护窗口，备份与完整升级可能中断通话，临时房需要重新创建。
 
-在标准 Linux 常驻服上，将 V35 完整部署包解压到网站目录以外的独立目录，在该目录运行以下命令。首次安装按后文的安装步骤操作。
+在标准 Linux 常驻服上，将 V36 完整部署包解压到网站目录以外的独立目录，在该目录运行以下命令。首次安装按后文的安装步骤操作。
 
 ```bash
 sudo bash backup.sh backup
@@ -25,11 +25,11 @@ sudo bash update.sh
 bash update.sh --status
 ```
 
-升级后刷新首页确认 Web V35。管理员进入「服务器管理 → 流量监控与带宽保护 → 出口带宽保护与告警」，选择 3 Mbps 预设或自定义 0.5～1000 Mbps 并保存。默认关闭，配置持久保存在本站，重新打开概览可查看最近采样和启动后峰值。
+升级后刷新首页确认 Web V36。管理员进入「服务器管理 → 流量监控与带宽保护 → 出口带宽保护与告警」，选择 3 Mbps 预设或自定义 0.5～1000 Mbps 并保存。默认关闭，配置持久保存在本站，重新打开概览可查看最近采样和启动后峰值。
 
 - 保护开启后，每两秒按出口设置的 80% 减去常驻语音和临时协调流量，分配网页与附件的共享下载额度，最低保留 16,000 字节/秒供传输继续。官方公益协调站仍保留原有网页限速。高负载时分块下载可能提示稍后重试，旧版不分块下载需要新版客户端。保护不改语音码率，不限制其他软件和 Nginx 缓存直接发出的流量，无法保证整台机器始终低于设定值。
 - 连续三次采样达到 80% 时向在线管理员提示并记录服务日志。连续三次低于 65% 后解除高负载状态，告警间隔最短一分钟。统计包括核心计数的常驻语音 UDP、常驻 WebSocket、临时房信令、内置 STUN 和由限速处理器发送的网页，不含协议额外开销。运行独立纯临时站时没有常驻管理面板。
-- Windows、Android 和网页需更新到 V35。先以账号或游客加入常驻语音，再让手机切换网络，观察电脑成员列表及恢复后的双向语音。恢复时保持静音。不要勾选顶替登录来测试自动恢复。
+- Windows、Android 和网页需更新到 V36。先以账号或游客加入常驻语音，再让手机切换网络，观察电脑成员列表及恢复后的双向语音。恢复时保持静音。不要勾选顶替登录来测试自动恢复。
 
 ## 备份验证与恢复
 
@@ -48,9 +48,9 @@ Windows 服务器请先停止原服务，在解压目录用 PowerShell 操作。
 
 ```powershell
 $root = Join-Path $env:LOCALAPPDATA 'VoxTower-Server\voice.example.com'
-.\voxtower-core.exe -station-dir "$root\station" -backup "$root\before-v35.zip"
-.\voxtower-core.exe -verify-backup "$root\before-v35.zip"
-.\voxtower-core.exe -restore "$root\before-v35.zip" -station-dir "$root\restored"
+.\voxtower-core.exe -station-dir "$root\station" -backup "$root\before-v36.zip"
+.\voxtower-core.exe -verify-backup "$root\before-v36.zip"
+.\voxtower-core.exe -restore "$root\before-v36.zip" -station-dir "$root\restored"
 ```
 
 将示例域名换为自己的域名。还需另存站点 host.key 和启动参数。确认新目录无误后，停服并将原 station 目录改名留存，再将 restored 改名为 station，按原方式启动。
@@ -70,7 +70,7 @@ systemctl is-enabled voxtower.service
 systemctl is-active voxtower.service
 ```
 
-持久自启且当前正在运行时，应分别显示 `enabled` 和 `active`。V35 包的解压目录也可执行 `bash update.sh --status` 查看。普通升级沿用现有设置，不会强行开启已手动关闭的自启。
+持久自启且当前正在运行时，应分别显示 `enabled` 和 `active`。V36 包的解压目录也可执行 `bash update.sh --status` 查看。普通升级沿用现有设置，不会强行开启已手动关闭的自启。
 
 若显示 `disabled`，希望启用自启并立即启动时运行 `sudo systemctl enable --now voxtower.service`。若显示 `not-found`，请核对安装方式和服务名。启动失败时查看 `sudo journalctl -u voxtower.service -b -n 50 --no-pager`。若本机健康检查正常而域名打不开，另查宝塔 Nginx 是否随系统启动。
 
@@ -79,7 +79,7 @@ systemctl is-active voxtower.service
 **升级前先确认无人通话，备份 /etc/voxtower 和 /var/lib/voxtower。** 不要把解压目录放到网站根目录。已有标准部署从 V28～V31 更新时，不必重装或更改现有密码。
 
 1. 在宝塔打开此站的 Nginx 配置。只在已有的 `location = /v1/events { ... }` 块内加上 `proxy_set_header X-Real-IP $remote_addr;`，保留原有 WebSocket 升级头。若已存在则不要重复添加。测试配置并重载。完整块见包内 nginx.conf。仅接受本机代理覆盖的真实地址；如果前置 CDN，还需先在 Nginx 按可信代理网段恢复访客地址。缺少地址时拒绝公益开房。
-2. 上传 **VoxTower-Baota-linux-amd64.zip** 至非公开目录，解压后在该目录执行 `sudo bash update.sh`。若核心有变更，脚本会重启服务并结束临时房，常驻服数据及原密钥保留。检查首页显示 Web V35。若自行托管静态资源，需另行同步 web 目录并自行设置缓存和限速。
+2. 上传 **VoxTower-Baota-linux-amd64.zip** 至非公开目录，解压后在该目录执行 `sudo bash update.sh`。若核心有变更，脚本会重启服务并结束临时房，常驻服数据及原密钥保留。检查首页显示 Web V36。若自行托管静态资源，需另行同步 web 目录并自行设置缓存和限速。
 3. 仅在 https://voice.wsryhc.top 的常驻服开放公益开房。V31 核心拒绝旧公益口令和旧文件，Windows V31 需导入站点匹配、未过期的签名文件。自建私人站按[自建指南](../SELF-HOSTING.md)使用私人开房密钥。
 4. 使用管理员登录常驻服，在「服务器管理 → 临时协调服务 → 临时房间统计」查看信令与 STUN 用量，试建一间公益房并检查统计。需要停用时在「临时协调服务 → 允许公益开房」关闭开关，重新输入 admin.key 并确认，只影响新建公益房。如遇滥用，暂停新建后可在无人正常通话时重启核心以结束存量房。
 5. Windows、Android 和网页均支持在「服务器管理 → 常驻服务器设置」修改常驻服务器进入密码，在「服务器管理 → 临时协调服务」修改私人开房密钥，须再次验证 admin.key。密码变更仅对后续登录生效，其他设备的收藏需更新。常驻服进入密码写入 password.txt。私人密钥变更在 coordinator.json 保存摘要，优先于 /etc/voxtower/host.key。保留原文件以便启动。若忘记新私人密钥，可从管理员面板重新设置。不要将原 host.key、admin.key 或常驻服密码上传到 GitHub。
@@ -91,13 +91,13 @@ systemctl is-active voxtower.service
 - 全站最多 24 间临时房，其中公益最多 16 间。每房 5 人。按 IPv4 或 IPv6 /64 限制每网络 2 个并发公益房、滚动 10 分钟内 6 次创建。公网临时连接限制每网络 16 条并发，每分钟最多 60 次握手，单分钟内最多 12 次开房尝试。共享出口用户会合并计数。公益房主独处 20 分钟、房龄 8 小时到期，最长每 15 秒检查一次。待审批超过 2 分钟释放座位。
 - 统计表按 UTC 保存最近 30 个运行日，约每分钟落盘。覆盖临时房信令正文、内置 STUN 报文、官方公益协调站网页响应体、公益开房和限流计数。没有计入 TLS、HTTP 头、心跳、第三方服务或直连媒体。公开凭据可被转发，不能验证某人是否亲自从 GitHub 下载。
 
-## 从 V14～V33 升级到 V35
+## 从 V14～V33 升级到 V36
 
 V27 和 V28 核心都可直接供 V29 客户端使用。需要停用旧版更新接口或升级更早的服务端时，再安排停服升级。标准安装只需上传一次 VoxTower-Baota-linux-amd64.zip，其中已包含网页。旧核心无法执行新权限，可能在写入时丢弃权限数据。完成升级并开始使用权限后，切勿单独降级程序。需要回退时请先停服，恢复匹配的升级前数据和程序，再检查频道可见范围。
 
 1. 选无人通话时备份配置和数据，尤其是 `/etc/voxtower` 和 `/var/lib/voxtower`。升级会中断通话并结束临时房。备份和压缩包放在网站根目录以外。
 2. 解压到新的独立目录，在该目录执行 `sudo bash update.sh`。脚本要求已有服务在运行，检查 `voxtower.service` 和本机 18987 端口后备份程序至 `/opt/voxtower-backup.*`，仅替换有变化的核心和静态文件。核心未变时不重启。它不会重写域名、端口、密码、密钥、服务文件、Nginx 或频道数据。
-3. 脚本检查本机服务和首页版本，失败尝试恢复先前程序文件。此回退不代替数据备份。自定义部署请按实际路径手动更新。Windows 和 Android 也需更新客户端。浏览器强制刷新确认显示 Web V35。管理员登录后应在频道栏看到「服务器管理」。可用另一个浏览器以游客身份验证私密频道隐藏，注册后分组再验证密码访问。
+3. 脚本检查本机服务和首页版本，失败尝试恢复先前程序文件。此回退不代替数据备份。自定义部署请按实际路径手动更新。Windows 和 Android 也需更新客户端。浏览器强制刷新确认显示 Web V36。管理员登录后应在频道栏看到「服务器管理」。可用另一个浏览器以游客身份验证私密频道隐藏，注册后分组再验证密码访问。
 4. 自定义静态站点另将 `web/voxtower.js` 和 `web/index.html` 按此顺序同步到实际站点并刷新缓存。V27 支持原有的反向代理和 Teamspeak 共存方式。
 
 ## V28 · 通话、频道管理与更新
@@ -176,13 +176,13 @@ V27 需要同时更新核心与客户端。标准宝塔站点上传一次完整�
 
 ## 更早站点或需重建服务配置时使用完整安装脚本
 
-临时房的预览、恢复及逐人重试需要新版核心。使用以下完整包步骤，原有域名、代理、端口和常驻服数据继续使用。仅替换 `VoxTower-Web-V35.zip` 不能升级核心。正在通话时请勿重启，重启会清空临时房和仅保存在内存中的恢复凭据。
+临时房的预览、恢复及逐人重试需要新版核心。使用以下完整包步骤，原有域名、代理、端口和常驻服数据继续使用。仅替换 `VoxTower-Web-V36.zip` 不能升级核心。正在通话时请勿重启，重启会清空临时房和仅保存在内存中的恢复凭据。
 
 本次需更新核心程序和网页。V10～V16 已使用常驻服的站点可沿用原来的域名、端口、HTTPS 和 Nginx 转发。V7～V9 请同时按下节核对代理配置。只有协调站的 V6 请看后面的 V6 升级步骤。
 
 1. 在无人通话时备份站点配置、`/opt/voxtower`、`/etc/voxtower`、`/var/lib/voxtower` 和 `/etc/systemd/system/voxtower.service`，备份放在网站根目录之外。升级会重启服务，结束现有临时房并中断常驻通话。
 2. 将完整的 `VoxTower-Baota-linux-amd64.zip` 解压至新目录。进入解压目录，执行 `sudo bash install.sh voice.example.com 3478 18988`，把域名和后面两个 UDP 端口换成原来的值。脚本重写 node.env 与服务文件，保留现有密码、管理员密钥和频道历史。自定义配置需对照备份核对。
-3. 确认 `systemctl is-active voxtower.service` 输出 active，刷新浏览器显示 Web V35。Windows 和 Android 更新到 V35。用 Windows 创建公网临时房，用网页查看邀请预览，再检查批准加入和短时重连。旧服务端只显示原有增删操作。
+3. 确认 `systemctl is-active voxtower.service` 输出 active，刷新浏览器显示 Web V36。Windows 和 Android 更新到 V36。用 Windows 创建公网临时房，用网页查看邀请预览，再检查批准加入和短时重连。旧服务端只显示原有增删操作。
 4. 验证容量、广播和临时频道回收。常驻频道规则写入 `channels.json`。临时语音频道不落盘，不影响已有文字频道。若需回退，停服后成套恢复升级前的程序、数据和配置，再启动服务。恢复旧数据会丢失升级后新增的消息，请先保留当前数据副本。
 
 ## 从 V7、V8 或 V9 常驻服升级到 V14
@@ -191,7 +191,7 @@ V27 需要同时更新核心与客户端。标准宝塔站点上传一次完整�
 
 1. 在无人通话时备份站点配置、`/opt/voxtower`、`/etc/voxtower`、`/var/lib/voxtower` 和 systemd 服务文件。解压到新的安装目录，按下节步骤 4 运行安装脚本。使用原域名和原 UDP 端口。脚本重写 node.env 和服务文件，重启会断开通话。已有密码、管理密钥、消息及 host.key 继续保留。
 2. 如果站点已 include `/opt/voxtower/nginx.conf`，检查配置后重载 Nginx。手写 location 的站点请在原 `location = /v1/station` 内加入或替换为 `proxy_set_header X-Real-IP $remote_addr;`，不要重复添加 location。检查通过后重载。此配置适用于公网直接连接本机 Nginx、核心监听回环地址的部署。多层代理时可能显示上游代理地址。
-3. 确认 `/healthz` 返回 ok，清理首页和脚本缓存，刷新后应显示 Web V35。用管理员右键成员检查登录 IP 和延迟，再用普通成员验证不能查看他人登录 IP。延迟是客户端与服务器之间的往返时间。
+3. 确认 `/healthz` 返回 ok，清理首页和脚本缓存，刷新后应显示 Web V36。用管理员右键成员检查登录 IP 和延迟，再用普通成员验证不能查看他人登录 IP。延迟是客户端与服务器之间的往返时间。
 
 Windows 和 Android 请一同更新。临时房文件直接在已连接的新版成员之间发送，单个最多 10 MiB。常驻服默认为 2 MiB 和 1 小时，管理员可调整。预览会读取整份图片，原文件可能带有位置等元数据。
 
@@ -242,7 +242,7 @@ sudo cat /var/lib/voxtower/admin.key
 sudo cat /etc/voxtower/host.key
 ```
 
-- Windows 或 Android 打开「常驻服务器」，填昵称、站点地址和服务器密码。网页直接访问 `https://voice.example.com/#server`，或在 Web V35 选择「常驻服务器」。管理员在相同表单额外填管理员密钥。勾选「收藏并记住服务器密码」可在当前设备快速登录。管理员密钥不随收藏保存。网页密码仅限当前站点，删除收藏可同时删除密码。
+- Windows 或 Android 打开「常驻服务器」，填昵称、站点地址和服务器密码。网页直接访问 `https://voice.example.com/#server`，或在 Web V36 选择「常驻服务器」。管理员在相同表单额外填管理员密钥。勾选「收藏并记住服务器密码」可在当前设备快速登录。管理员密钥不随收藏保存。网页密码仅限当前站点，删除收藏可同时删除密码。
 - 登录后默认进入文字频道，选择「大厅」等语音频道，再点「开麦」。手机窄屏点「频道与成员」。只收听无需麦克风权限。切换语音频道、被管理员移动、断线重连都会恢复静音。被移动或解除禁言后，重新点语音频道才可重新发布音频。
 - 管理员可创建和删除频道、整理顺序、修改文字说明、关联语音和文字频道、禁言、移动或移出在线普通成员。默认的「综合」和「大厅」不可删除。删除文字频道会清除对应历史。所有成员可切换全部频道，频道没有单独的访问密码。
 - 没有账号或永久昵称。在线昵称不能重复，离线后可以重用。禁言和移出针对当前连接，已知共享密码的人可重新登录。要撤销长期访问，请更换共享密码并重启。
@@ -250,7 +250,7 @@ sudo cat /etc/voxtower/host.key
 
 ## 如何验收
 
-1. 运行 `curl -fsS https://voice.example.com/healthz`，返回 ok 后确认网页显示 Web V35。健康检查仅验证 HTTP 服务，仍需实际登录和通话。
+1. 运行 `curl -fsS https://voice.example.com/healthz`，返回 ok 后确认网页显示 Web V36。健康检查仅验证 HTTP 服务，仍需实际登录和通话。
 2. Windows 用管理员身份登录，Android 用移动网络登录，浏览器用第三个昵称登录。管理员创建一个文字频道，测试消息、图片和小文件下载。切换频道后检查隔离，再退出重登核对记录。
 3. 三端加入同一个语音频道并分别开麦。第三人换到其他频道后，应听不到原频道语音。管理员离开后，其他人仍可正常使用。
 4. 另用 Windows 创建原有公网临时房，确认邀请、审批和结束房间正常。临时房最多 5 人，常驻服最多 20 个同时在线连接。20 人为配置上限，部署前请按实际负载逐步测试。

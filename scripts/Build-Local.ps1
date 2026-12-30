@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dest = Join-Path $root 'dist\VoxTower-local'
 if ($SideBySide) {
-    $dest = Join-Path $root 'dist\VoxTower-V35'
+    $dest = Join-Path $root 'dist\VoxTower-V36'
 }
 function Assert-ToolSuccess([string]$stage) {
     if ($LASTEXITCODE -ne 0) { throw "$stage failed with exit code $LASTEXITCODE" }
@@ -63,7 +63,7 @@ New-Item -ItemType Directory -Force -Path "$dest\plugins" | Out-Null
 Copy-Item -LiteralPath "$root\plugins\README.md","$root\plugins\quick-replies.json" -Destination "$dest\plugins" -Force
 $packs=Get-ChildItem -LiteralPath "$root\plugins" -Filter '*.voxpack' -File
 foreach ($pack in $packs) { Copy-Item -LiteralPath $pack.FullName -Destination "$dest\plugins" -Force }
-Copy-Item -LiteralPath "$root\plugins\make-sounds.cjs","$root\plugins\make-board.cjs" -Destination "$dest\plugins" -Force
+Copy-Item -LiteralPath "$root\plugins\make-sounds.cjs","$root\plugins\make-board.cjs","$root\plugins\make-style.cjs" -Destination "$dest\plugins" -Force
 Copy-Item -LiteralPath "$PSScriptRoot\Register-Packs.cmd","$PSScriptRoot\Measure-Voice.cmd","$root\apps\client\native\notices\RNNoise.txt" -Destination $dest -Force
 Copy-Item -LiteralPath "$root\README.md","$root\LICENSE","$root\GUIDE.md" -Destination $dest -Force
 Copy-Item -LiteralPath "$root\ROADMAP.md" -Destination $dest -Force
@@ -82,7 +82,7 @@ try {
     $archive = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create)
     try {
         $files = @('Start-Local.cmd','README.md','web/index.html','web/voxtower.js','plugins/README.md','plugins/quick-replies.json')
-        $files += @('LICENSE','GUIDE.md','ROADMAP.md','deploy/baota/README.md','deploy/SELF-HOSTING.md','Register-Packs.cmd','Measure-Voice.cmd','RNNoise.txt','plugins/make-sounds.cjs','plugins/make-board.cjs')
+        $files += @('LICENSE','GUIDE.md','ROADMAP.md','deploy/baota/README.md','deploy/SELF-HOSTING.md','Register-Packs.cmd','Measure-Voice.cmd','RNNoise.txt','plugins/make-sounds.cjs','plugins/make-board.cjs','plugins/make-style.cjs')
         $files += $packs | ForEach-Object { "plugins/$($_.Name)" }
         $files += Get-ChildItem -LiteralPath "$dest\client" -Recurse -File | ForEach-Object {
             $_.FullName.Substring($dest.Length + 1).Replace('\','/')
@@ -100,7 +100,7 @@ if ($SideBySide -and -not $WebOnly) {
     $publicPath = Join-Path $root 'dist\VoxTower-Windows.zip'
     $publicFiles = @('Start-Local.cmd','Register-Packs.cmd','RNNoise.txt','web/index.html','web/voxtower.js',
         'plugins/board-signed.voxpack','plugins/chimes.voxpack','plugins/language.voxpack',
-        'plugins/night.voxpack','plugins/replies.voxpack',
+        'plugins/night.voxpack','plugins/replies.voxpack','plugins/arrival.voxpack','plugins/starwave.voxpack','plugins/star-icons.voxpack',
         'client/voxtower.exe','client/voxtower-core.exe','client/dartjni.dll','client/native_assets.json',
         'client/flutter_windows.dll','client/flutter_webrtc_plugin.dll','client/libwebrtc.dll',
         'client/data/app.so','client/data/icudtl.dat','client/data/flutter_assets/AssetManifest.bin',

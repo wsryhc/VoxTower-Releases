@@ -43,7 +43,15 @@
 - **切换网络**　常驻通话中从 Wi-Fi 切到移动网络，可接回原频道。恢复后保持静音，准备好再开麦。
 - **边玩边聊**　Windows 支持最小化到系统托盘、全局麦克风和扬声器快捷键，也能分享指定应用的声音。
 - **管理小队**　服主可以设置频道权限、分配身份组、查看流量和备份数据。小带宽站点可选 3 Mbps 预设或自定义出口带宽。
-- **自定义客户端**　Windows 和 Android 可安装主题、语言、提示音、频道音效和快捷回复包。[插件开发教程](plugins/README.md) · [下载示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Plugin-Examples.zip)
+## 自定义外观与插件
+
+[![星波夜空与星屑图标在常驻房间中的效果，模拟会话](docs/images/starwave.webp)](docs/images/starwave.webp)
+
+V36 支持在本机选择图片、调整配色、背景模糊和面板透明度。Windows 和 Android 还可以安装双图主题、49 个位置的图标包、语言包、进出提示音、频道音效和快捷回复。网页端可在「外观」里单独选择壁纸。
+
+想试试图中的效果？解压示例 ZIP，先在「插件 → 从文件安装」导入 `starwave.voxpack`，再导入 `star-icons.voxpack`。网页用户可直接选择 wallpapers 里的图片。
+
+[插件开发教程](plugins/README.md) · [下载示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Plugin-Examples.zip)
 
 ## 下载与部署
 
@@ -56,7 +64,7 @@
 
 > **已有用户请覆盖升级。** Android 请勿卸载或清除数据。Windows 安装程序尚无 Authenticode 签名，系统可能提示未知发布者。请从 [GitHub Releases](https://github.com/wsryhc/VoxTower-Releases/releases/latest) 的 **Assets** 下载安装包，源码压缩包中没有可执行程序。
 
-[查看 V35 更新说明](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v35) · [配置下载镜像](GUIDE.md#切换更新源) · [查看版本记录](GUIDE.md#版本记录)
+[查看 V36 更新说明](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v36) · [配置下载镜像](GUIDE.md#切换更新源) · [查看版本记录](GUIDE.md#版本记录)
 
 ## 源码与开发
 

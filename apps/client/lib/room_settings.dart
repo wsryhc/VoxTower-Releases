@@ -85,7 +85,7 @@ class _SettingsState extends State<_Settings> {
           menuMaxHeight: 300,
           decoration: InputDecoration(
             labelText: bindingNames[i],
-            prefixIcon: const Icon(Icons.keyboard_outlined, size: 20),
+            prefixIcon: const PackIcon('keyboard', size: 20),
             errorText: r.failures & (1 << i) != 0 ? '已被其他程序或系统占用' : null,
           ),
           items: [
@@ -157,7 +157,7 @@ class _SettingsState extends State<_Settings> {
                   initialValue: inputs.containsKey(r.device) ? r.device : '',
                   decoration: const InputDecoration(
                     labelText: '输入设备',
-                    prefixIcon: Icon(Icons.mic_none_rounded, size: 20),
+                    prefixIcon: PackIcon('input', size: 20),
                   ),
                   items: [
                     const DropdownMenuItem(value: '', child: Text('默认麦克风')),
@@ -249,12 +249,7 @@ class _SettingsState extends State<_Settings> {
   @override
   Widget build(BuildContext context) {
     final tabs = ['输入', '输出', '快捷键', '插件'];
-    final icons = [
-      Icons.mic_none_rounded,
-      Icons.headphones_rounded,
-      Icons.keyboard_outlined,
-      Icons.extension_outlined,
-    ];
+    const icons = ['input', 'output', 'keyboard', 'plugins'];
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
     Widget section(int i, bool wide) {
@@ -284,7 +279,7 @@ class _SettingsState extends State<_Settings> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (wide || MediaQuery.sizeOf(context).width >= 380) ...[
-                Icon(icons[i], size: 18),
+                PackIcon(icons[i], size: 18),
                 SizedBox(width: wide ? 12 : 5),
               ],
               Flexible(
@@ -316,7 +311,11 @@ class _SettingsState extends State<_Settings> {
                   padding: EdgeInsets.fromLTRB(wide ? 23 : 16, 10, 10, 10),
                   child: Row(
                     children: [
-                      Icon(Icons.tune_rounded, color: primary),
+                      PackIcon(
+                        'settings',
+                        color: primary,
+                        fallbackIcon: Icons.tune_rounded,
+                      ),
                       const SizedBox(width: 10),
                       const Text(
                         '设置',

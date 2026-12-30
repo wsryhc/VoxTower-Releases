@@ -42,7 +42,7 @@ extension _RoomChat on _RoomState {
             ),
             for (final name in names)
               ListTile(
-                leading: const Icon(Icons.alternate_email_rounded, color: mint),
+                leading: PackIcon('mention', color: mint),
                 title: Text(name),
                 onTap: () => Navigator.pop(ctx, name),
               ),
@@ -296,11 +296,9 @@ extension _RoomChat on _RoomState {
     final c = s.chat;
     return PopupMenuButton<String>(
       tooltip: '聊天工具',
-      icon: Icon(
-        c.silent
-            ? Icons.notifications_off_outlined
-            : Icons.manage_search_rounded,
-      ),
+      icon: c.silent
+          ? const Icon(Icons.notifications_off_outlined)
+          : PackIcon('search'),
       onSelected: (key) async {
         switch (key) {
           case 'inbox':
@@ -373,7 +371,11 @@ extension _RoomChat on _RoomState {
         padding: const EdgeInsets.fromLTRB(8, 8, 4, 10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          color: highlighted ? mint.withValues(alpha: .13) : null,
+          color: highlighted
+              ? skin('accent', mint).withValues(alpha: .23)
+              : look.wallpaper
+              ? look.pane('bubble', panel)
+              : null,
           border: highlighted
               ? Border.all(color: mint.withValues(alpha: .38))
               : null,
@@ -388,7 +390,11 @@ extension _RoomChat on _RoomState {
                   : const Color(0xff23464a),
               child: Text(
                 m.author.characters.firstOrNull ?? '?',
-                style: TextStyle(color: c.mine(m) ? mint : live),
+                style: TextStyle(
+                  color: c.mine(m)
+                      ? skin('accent', mint)
+                      : skin('speaking', live),
+                ),
               ),
             ),
             const SizedBox(width: 11),
@@ -408,12 +414,7 @@ extension _RoomChat on _RoomState {
                           ),
                         ),
                       ),
-                      if (m.pinned)
-                        const Icon(
-                          Icons.push_pin_rounded,
-                          color: mint,
-                          size: 15,
-                        ),
+                      if (m.pinned) PackIcon('pin', color: mint, size: 15),
                       const SizedBox(width: 7),
                       Text(
                         '${m.stamp}${m.edited ? " · 已编辑" : ""}',
@@ -423,8 +424,9 @@ extension _RoomChat on _RoomState {
                       if (!m.removed)
                         IconButton(
                           tooltip: '消息操作',
-                          icon: const Icon(
-                            Icons.more_horiz_rounded,
+                          icon: PackIcon(
+                            'more',
+                            fallbackIcon: Icons.more_horiz_rounded,
                             size: 18,
                             color: soft,
                           ),
@@ -479,11 +481,7 @@ extension _RoomChat on _RoomState {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.insert_drive_file_outlined,
-                                size: 17,
-                                color: soft,
-                              ),
+                              PackIcon('file', size: 17, color: soft),
                               const SizedBox(width: 7),
                               Flexible(child: Text(m.text)),
                             ],

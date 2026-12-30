@@ -11,6 +11,7 @@ class PresenceEvent {
 
 /// Only events witnessed during this session, separate from the chat inbox.
 class PresenceLog {
+  int sequence = 0;
   final _events = <PresenceEvent>[];
   Iterable<PresenceEvent> get recent => _events.reversed;
   final _peers = <String, String>{};
@@ -21,6 +22,7 @@ class PresenceLog {
     bool leaving = false,
     Set<String> channels = const {},
   }) {
+    sequence++;
     if (_events.length == 100) _events.removeAt(0);
     _events.add(PresenceEvent(message, leaving, channels));
   }

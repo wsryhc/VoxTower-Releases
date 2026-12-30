@@ -187,7 +187,9 @@ class _StationFormState extends State<StationForm> {
             hintText: 'https://voice.example.com',
             suffixIcon: IconButton(
               tooltip: starred ? '取消收藏' : '仅收藏地址',
-              icon: Icon(starred ? Icons.star : Icons.star_border),
+              icon: starred
+                  ? PackIcon('favorite', fallbackIcon: Icons.star)
+                  : const Icon(Icons.star_border),
               onPressed: () async {
                 final site = origin;
                 if (site == null) {
@@ -625,7 +627,7 @@ class ChannelPanel extends StatelessWidget {
           onPressed: node.online
               ? () => showAccessPanel(context, node, personal: true)
               : null,
-          icon: const Icon(Icons.manage_accounts_outlined, size: 18),
+          icon: PackIcon('account', size: 18),
           label: Text(node.accountTitle),
         ),
       if (node.accountTools && node.accountHint.isNotEmpty)
@@ -639,13 +641,13 @@ class ChannelPanel extends StatelessWidget {
       if (node.admin && node.accessTools)
         TextButton.icon(
           onPressed: node.online ? () => showAccessPanel(context, node) : null,
-          icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
+          icon: PackIcon('admin', size: 18),
           label: const Text('服务器管理'),
         ),
       if (node.admin && node.layoutTools)
         TextButton.icon(
           onPressed: node.online ? () => layoutEditor(context) : null,
-          icon: const Icon(Icons.sort_rounded, size: 18),
+          icon: PackIcon('sortChannels', size: 18),
           label: const Text('整理频道'),
         ),
       for (final kind in ['text', 'voice']) ...[
@@ -656,7 +658,7 @@ class ChannelPanel extends StatelessWidget {
             if (node.admin)
               IconButton(
                 tooltip: '新建频道',
-                icon: const Icon(Icons.add),
+                icon: PackIcon('newChannel'),
                 onPressed: () => kind == 'voice' && node.voiceTools
                     ? voiceSettings(context)
                     : edit(context, kind),
@@ -678,9 +680,7 @@ class ChannelPanel extends StatelessWidget {
               context,
             ).colorScheme.primary.withValues(alpha: .16),
             contentPadding: const EdgeInsets.only(left: 8),
-            leading: Icon(
-              kind == 'text' ? Icons.tag : Icons.volume_up_outlined,
-            ),
+            leading: PackIcon(kind == 'text' ? 'textChannel' : 'voiceChannel'),
             title: Row(
               children: [
                 Expanded(
@@ -725,7 +725,7 @@ class ChannelPanel extends StatelessWidget {
                 : null,
             trailing: node.admin && node.voiceTools && kind == 'voice'
                 ? IconButton(
-                    icon: const Icon(Icons.tune, size: 19),
+                    icon: PackIcon('channelSettings', size: 19),
                     tooltip: '频道设置',
                     onPressed: () => voiceSettings(context, channel),
                   )
@@ -733,7 +733,7 @@ class ChannelPanel extends StatelessWidget {
                       channel !=
                           (kind == 'text' ? node.texts : node.voices).first
                 ? IconButton(
-                    icon: const Icon(Icons.remove_circle_outline, size: 18),
+                    icon: PackIcon('deleteChannel', size: 18),
                     tooltip: '删除频道',
                     onPressed: () => edit(context, kind, channel),
                   )
@@ -743,7 +743,7 @@ class ChannelPanel extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(left: 20),
               child: TextButton.icon(
-                icon: const Icon(Icons.subdirectory_arrow_right, size: 16),
+                icon: PackIcon('linkedText', size: 16),
                 label: Text(
                   '# ${node.linkedText[channel]}',
                   overflow: TextOverflow.ellipsis,
@@ -763,7 +763,7 @@ class ChannelPanel extends StatelessWidget {
       ],
       if (node.voice.isNotEmpty)
         TextButton.icon(
-          icon: const Icon(Icons.headset_off_outlined),
+          icon: PackIcon('exitVoice'),
           label: const Text('退出语音，保留文字'),
           onPressed: () => node.command('voice', channel: ''),
         ),

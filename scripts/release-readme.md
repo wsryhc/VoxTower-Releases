@@ -1,13 +1,16 @@
 # VoxTower 客户端下载
 
-## V35 · 开房与服务器管理
+## V36 · 自定义背景、图标和进出提示
 
-- **可选更新源**　Windows 和 Android 在首页齿轮「启动设置与检查更新 → 客户端更新 → 更新源」选择「GitHub 官方源」或「GH-Proxy 镜像」。默认直连 GitHub，选择保存在本机。手动检查、启动检查和下载都使用所选来源。切换后点击「检查更新」即可。
-- **镜像说明**　镜像由第三方 [GH-Proxy](https://gh-proxy.com/docs/github-accelerator) 提供，下载域名为 gh-proxy.org。镜像可见请求 IP、客户端版本和公开文件名，不会收到服务器密码、邀请或开房密钥。两种来源都验证发布签名与安装包 SHA-256。镜像可能同步延迟或暂时不可用，可切回官方源重试。网页随站点部署更新，不通过镜像更新。
-- **加入与收藏**　Windows、Android 和网页统一使用「加入临时房」「添加服务器」和「服务器收藏」。访客只需邀请，不用填写开房密钥。
-- **Windows 临时开房**　本地模式默认仅限本机，可打开局域网开房。公网模式中，「自建协调站」使用私人开房密钥，「官方公益协调站 · WSRYHC」使用独立的签名凭据。切换时会清空私人密钥输入框。
-- **服务器管理**　原「权限管理」分为「常驻服务器设置」「频道与权限」「临时协调服务」「流量监控与带宽保护」。管理员可在「临时协调服务」查看临时房间统计。仅官方公益协调站显示公益开关与限制。
-- **站点升级**　已有 V34 核心的站点只需将 [VoxTower-Web-V35.zip](https://github.com/wsryhc/VoxTower-Releases/releases/download/v35/VoxTower-Web-V35.zip) 中的 voxtower.js 和 index.html 更新到网页目录。V33 及更早版本请先备份再使用完整部署包。
+![VoxTower 星波夜空主题和星屑图标，模拟会话](https://raw.githubusercontent.com/wsryhc/VoxTower-Releases/v36/docs/images/starwave.webp)
+
+- **三端外观**　首页点调色板或「外观」即可选本地图片，也可只换配色。支持背景定位、暗色遮罩、模糊、面板和消息气泡透明度。设置只在本地保存。
+- **Windows 与 Android**　支持横竖屏双图主题、49 个可替换图标位置和成员进出提示。安装前可预览主题和图标。个人背景优先，想看完整主题可选「使用插件原样」并保存。
+- **体验示例**　下载 [插件示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/download/v36/VoxTower-Plugin-Examples.zip)，解压后在「插件 → 从文件安装」分别选择 `starwave.voxpack` 和 `star-icons.voxpack`。试用过旧图标包的用户请再次导入，确认替换。可选的 `arrival.voxpack` 会替换当前提示音包。
+- **网页用户**　在首页「外观」或「设置 → 外观」中选择图片。示例 ZIP 的 wallpapers 目录提供横竖屏原图。浏览器不安装主题和图标包。
+- **站点升级**　V34、V35 核心可继续使用。备份网页目录，将 [VoxTower-Web-V36.zip](https://github.com/wsryhc/VoxTower-Releases/releases/download/v36/VoxTower-Web-V36.zip) 中的 voxtower.js 和 index.html 依次替换，刷新确认显示 Web V36。V33 及更早的站点建议备份后完整升级。
+
+### 下载与升级
 
 VoxTower 是独立的语音聊天软件，支持常驻服务器和临时房。这里提供 Windows 和 Android 客户端、签名清单与版本说明。加入服务器需要向服主获取地址和凭据。
 

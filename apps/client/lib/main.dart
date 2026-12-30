@@ -54,15 +54,21 @@ class VoxTower extends StatelessWidget {
         final theme = ThemeData.dark(useMaterial3: true);
         return MaterialApp(
           navigatorKey: packs.nav,
+          builder: (_, child) =>
+              IconPackScope(pack: packs.items['icons'], child: child!),
           title: 'VoxTower',
           debugShowCheckedModeBanner: false,
           theme: theme.copyWith(
+            textTheme: theme.textTheme.apply(
+              bodyColor: skin('text', const Color(0xfff3f3fc)),
+              displayColor: skin('text', const Color(0xfff3f3fc)),
+            ),
             colorScheme: theme.colorScheme.copyWith(
               primary: accent,
               onPrimary: dark,
               surface: surface,
               secondary: accent,
-              onSurface: const Color(0xfff3f3fc),
+              onSurface: skin('text', const Color(0xfff3f3fc)),
               onSurfaceVariant: soft,
               surfaceContainer: raised,
               outline: const Color(0xff686b87),
@@ -848,7 +854,9 @@ class _LobbyState extends State<Lobby> {
                           stationFields.clearSecrets();
                           report = error = null;
                         }),
-                  icon: Icon(permanent ? Icons.arrow_back : Icons.dns_outlined),
+                  icon: permanent
+                      ? const Icon(Icons.arrow_back)
+                      : PackIcon('addServer'),
                   label: Text(permanent ? '返回临时房' : '常驻服务器'),
                 ),
               ),
@@ -889,7 +897,7 @@ class _LobbyState extends State<Lobby> {
             controller: name,
             decoration: const InputDecoration(
               labelText: '你的昵称',
-              prefixIcon: Icon(Icons.person_outline),
+              prefixIcon: PackIcon('profile'),
             ),
             textInputAction: TextInputAction.next,
           ),
@@ -1024,7 +1032,10 @@ class _LobbyState extends State<Lobby> {
                       : hosting
                       ? '本机服务地址'
                       : '完整邀请链接',
-                  prefixIcon: Icon(hosting ? Icons.dns_outlined : Icons.link),
+                  prefixIcon: PackIcon(
+                    hosting ? 'addServer' : 'joinRoom',
+                    fallbackIcon: hosting ? Icons.dns_outlined : Icons.link,
+                  ),
                   hintText: hosting
                       ? online
                             ? 'https://voice.example.com'
@@ -1057,7 +1068,10 @@ class _LobbyState extends State<Lobby> {
                 defaultTargetPlatform == TargetPlatform.android)
               TextButton.icon(
                 onPressed: _scanInvite,
-                icon: const Icon(Icons.qr_code_scanner_rounded),
+                icon: const PackIcon(
+                  'qr',
+                  fallbackIcon: Icons.qr_code_scanner_rounded,
+                ),
                 label: const Text('扫码加入'),
               ),
             if (preview != null &&
@@ -1151,7 +1165,7 @@ class _LobbyState extends State<Lobby> {
                     initialValue: input,
                     decoration: const InputDecoration(
                       labelText: '输入设备',
-                      prefixIcon: Icon(Icons.mic_none_rounded, size: 20),
+                      prefixIcon: PackIcon('input', size: 20),
                     ),
                     items: [
                       DropdownMenuItem(
@@ -1195,7 +1209,13 @@ class _LobbyState extends State<Lobby> {
             ),
           FilledButton.icon(
             onPressed: starting || checking ? null : _enter,
-            icon: Icon(!permanent && hosting ? Icons.add : Icons.headphones),
+            icon: PackIcon(
+              !permanent && hosting ? 'createRoom' : 'connect',
+              fallbackIcon: !permanent && hosting
+                  ? Icons.add
+                  : Icons.headphones,
+              tint: true,
+            ),
             label: Text(
               starting
                   ? '正在启动…'

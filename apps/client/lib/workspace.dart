@@ -193,7 +193,7 @@ class Beacon extends CustomPainter {
 
 class _JoinTile extends StatelessWidget {
   const _JoinTile(this.icon, this.label, this.detail, this.accent, this.open);
-  final IconData icon;
+  final String icon;
   final String label, detail;
   final Color accent;
   final VoidCallback open;
@@ -202,7 +202,9 @@ class _JoinTile extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: 208,
     child: Material(
-      color: accent.withValues(alpha: .075),
+      color: look.wallpaper
+          ? skin('panel', panel).withValues(alpha: .82)
+          : accent.withValues(alpha: .075),
       shape: RoundedRectangleBorder(
         side: BorderSide(color: accent.withValues(alpha: .32)),
         borderRadius: BorderRadius.circular(16),
@@ -218,11 +220,17 @@ class _JoinTile extends StatelessWidget {
               Container(
                 width: 38,
                 height: 38,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: accent, size: 22),
+                child: PackIcon(
+                  icon,
+                  color: accent,
+                  size: 22,
+                  fallbackIcon: icon == 'createRoom' ? Icons.add_rounded : null,
+                ),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -244,7 +252,7 @@ class _JoinTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, size: 18, color: accent),
+              PackIcon('next', size: 18, color: accent),
             ],
           ),
         ),
@@ -277,7 +285,7 @@ class ChatHome extends StatelessWidget {
     }
 
     return ColoredBox(
-      color: skin('panel', panel),
+      color: drawer ? skin('panel', panel) : look.pane('sidebar', panel),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -288,7 +296,7 @@ class ChatHome extends StatelessWidget {
           const Divider(height: 1),
           const SizedBox(height: 10),
           ListTile(
-            leading: const Icon(Icons.dns_outlined),
+            leading: PackIcon('addServer'),
             title: Text(tr('添加服务器')),
             onTap: () {
               close();
@@ -296,7 +304,7 @@ class ChatHome extends StatelessWidget {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.link_rounded),
+            leading: PackIcon('joinRoom'),
             title: Text(tr('加入临时房')),
             onTap: () {
               close();
@@ -305,7 +313,7 @@ class ChatHome extends StatelessWidget {
           ),
           if (host)
             ListTile(
-              leading: const Icon(Icons.add_circle_outline),
+              leading: PackIcon('createRoom'),
               title: Text(tr('创建房间')),
               onTap: () {
                 close();
@@ -346,11 +354,7 @@ class ChatHome extends StatelessWidget {
                   for (final row in book.items.entries)
                     ListTile(
                       contentPadding: const EdgeInsets.only(left: 6),
-                      leading: const Icon(
-                        Icons.star_rounded,
-                        color: mint,
-                        size: 20,
-                      ),
+                      leading: PackIcon('favorite', color: mint, size: 20),
                       title: Text(
                         Uri.parse(row.key).authority,
                         maxLines: 1,
@@ -368,6 +372,7 @@ class ChatHome extends StatelessWidget {
                         select(row.key, true);
                       },
                       trailing: PopupMenuButton<String>(
+                        icon: PackIcon('more', fallbackIcon: Icons.more_vert),
                         onSelected: (v) {
                           close();
                           if (v == 'edit') {
@@ -393,13 +398,13 @@ class ChatHome extends StatelessWidget {
           ListTile(
             leading: const CircleAvatar(
               backgroundColor: edge,
-              child: Icon(Icons.person_outline, color: soft),
+              child: PackIcon('profile', color: soft),
             ),
             title: Text(
               nickname.isEmpty ? '本机用户' : nickname,
               overflow: TextOverflow.ellipsis,
             ),
-            subtitle: const Text('未连接  ·  V35', style: TextStyle(color: soft)),
+            subtitle: const Text('未连接  ·  V36', style: TextStyle(color: soft)),
           ),
         ],
       ),
@@ -419,169 +424,191 @@ class ChatHome extends StatelessWidget {
                 child: Builder(builder: (ctx) => _side(ctx, true)),
               ),
             ),
-      body: SafeArea(
-        child: Row(
-          children: [
-            if (wide) SizedBox(width: 252, child: _side(context, false)),
-            if (wide) const VerticalDivider(width: 1),
-            Expanded(
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 68,
-                    child: Row(
-                      children: [
-                        if (!wide)
-                          Builder(
-                            builder: (ctx) => IconButton(
-                              icon: const Icon(Icons.menu),
-                              tooltip: '服务器与收藏',
-                              onPressed: () => Scaffold.of(ctx).openDrawer(),
-                            ),
-                          )
-                        else
-                          const SizedBox(width: 24),
-                        const Icon(Icons.forum_outlined, color: soft, size: 20),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            wide ? tr('聊天') : 'VoxTower',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        if (updates != null)
-                          IconButton(
-                            icon: const Icon(Icons.settings_outlined),
-                            tooltip: '启动设置与检查更新',
-                            onPressed: updates,
-                          ),
-                        IconButton(
-                          icon: const Icon(Icons.extension_outlined),
-                          tooltip: tr('插件'),
-                          onPressed: () => managePacks(context),
-                        ),
-                        if (wide)
-                          const Icon(
-                            Icons.circle_outlined,
-                            size: 12,
-                            color: soft,
-                          ),
-                        if (wide) const SizedBox(width: 8),
-                        if (wide)
-                          Text(tr('未连接'), style: const TextStyle(color: soft)),
-                        SizedBox(width: wide ? 20 : 4),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(18),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth:
-                                    MediaQuery.sizeOf(context).height < 690
-                                    ? 268
-                                    : 430,
+      body: BackdropBody(
+        child: SafeArea(
+          child: Row(
+            children: [
+              if (wide) SizedBox(width: 252, child: _side(context, false)),
+              if (wide) const VerticalDivider(width: 1),
+              Expanded(
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: 68,
+                      child: Row(
+                        children: [
+                          if (!wide)
+                            Builder(
+                              builder: (ctx) => IconButton(
+                                icon: PackIcon('menu'),
+                                tooltip: '服务器与收藏',
+                                onPressed: () => Scaffold.of(ctx).openDrawer(),
                               ),
-                              child: const AspectRatio(
-                                aspectRatio: 440 / 208,
-                                child: CustomPaint(painter: Beacon()),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            const Text(
-                              '还没有连接服务器',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 24,
+                            )
+                          else
+                            const SizedBox(width: 24),
+                          PackIcon('chat', color: soft, size: 20),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              wide ? tr('聊天') : 'VoxTower',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 18,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              '选择收藏的服务器，或用邀请链接加入临时房。',
-                              style: TextStyle(color: soft, height: 1.6),
-                              textAlign: TextAlign.center,
+                          ),
+                          IconButton(
+                            icon: PackIcon('appearance'),
+                            tooltip: '外观与背景',
+                            onPressed: () => editLook(context),
+                          ),
+                          if (updates != null)
+                            IconButton(
+                              icon: PackIcon('settings'),
+                              tooltip: '启动设置与检查更新',
+                              onPressed: updates,
                             ),
-                            const SizedBox(height: 26),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: 12,
-                              runSpacing: 12,
-                              children: [
-                                _JoinTile(
-                                  Icons.dns_outlined,
-                                  '常驻服务器',
-                                  '用地址和密码连接',
-                                  Theme.of(context).colorScheme.primary,
-                                  () => open(true, false),
-                                ),
-                                _JoinTile(
-                                  Icons.link_rounded,
-                                  '加入临时房',
-                                  '粘贴邀请链接',
-                                  live,
-                                  () => open(false, false),
-                                ),
-                                if (host)
-                                  _JoinTile(
-                                    Icons.add_rounded,
-                                    '临时开房',
-                                    '创建并邀请好友',
-                                    const Color(0xffedabd4),
-                                    () => open(false, true),
+                          IconButton(
+                            icon: PackIcon('plugins'),
+                            tooltip: tr('插件'),
+                            onPressed: () => managePacks(context),
+                          ),
+                          if (wide)
+                            const Icon(
+                              Icons.circle_outlined,
+                              size: 12,
+                              color: soft,
+                            ),
+                          if (wide) const SizedBox(width: 8),
+                          if (wide)
+                            Text(
+                              tr('未连接'),
+                              style: const TextStyle(color: soft),
+                            ),
+                          SizedBox(width: wide ? 20 : 4),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Expanded(
+                      child: Align(
+                        alignment: look.wallpaper
+                            ? const Alignment(0, .41)
+                            : Alignment.center,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (!look.wallpaper)
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth:
+                                        MediaQuery.sizeOf(context).height < 690
+                                        ? 268
+                                        : 430,
                                   ),
-                              ],
-                            ),
-                            if (!wide)
-                              Builder(
-                                builder: (ctx) => TextButton.icon(
-                                  icon: const Icon(Icons.star_outline),
-                                  label: const Text('服务器收藏'),
-                                  onPressed: () =>
-                                      Scaffold.of(ctx).openDrawer(),
+                                  child: const AspectRatio(
+                                    aspectRatio: 440 / 208,
+                                    child: CustomPaint(painter: Beacon()),
+                                  ),
+                                ),
+                              const SizedBox(height: 14),
+                              const Text(
+                                '还没有连接服务器',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                          ],
+                              const SizedBox(height: 12),
+                              Text(
+                                '选择收藏的服务器，或用邀请链接加入临时房。',
+                                style: TextStyle(
+                                  color: look.wallpaper
+                                      ? skin('text', Colors.white)
+                                      : soft,
+                                  height: 1.6,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 26),
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: [
+                                  _JoinTile(
+                                    'addServer',
+                                    '常驻服务器',
+                                    '用地址和密码连接',
+                                    Theme.of(context).colorScheme.primary,
+                                    () => open(true, false),
+                                  ),
+                                  _JoinTile(
+                                    'joinRoom',
+                                    '加入临时房',
+                                    '粘贴邀请链接',
+                                    live,
+                                    () => open(false, false),
+                                  ),
+                                  if (host)
+                                    _JoinTile(
+                                      'createRoom',
+                                      '临时开房',
+                                      '创建并邀请好友',
+                                      const Color(0xffedabd4),
+                                      () => open(false, true),
+                                    ),
+                                ],
+                              ),
+                              if (!wide)
+                                Builder(
+                                  builder: (ctx) => TextButton.icon(
+                                    icon: PackIcon(
+                                      'favorite',
+                                      fallbackIcon: Icons.star_outline,
+                                    ),
+                                    label: const Text('服务器收藏'),
+                                    onPressed: () =>
+                                        Scaffold.of(ctx).openDrawer(),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.fromLTRB(18, 12, 18, 18),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: skin('panel', panel),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.attach_file, color: soft),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            '连接后即可发送消息',
-                            style: TextStyle(color: soft),
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: skin('panel', panel),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Row(
+                        children: [
+                          PackIcon('attach', color: soft),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              '连接后即可发送消息',
+                              style: TextStyle(color: soft),
+                            ),
                           ),
-                        ),
-                        Icon(Icons.send_rounded, color: soft),
-                      ],
+                          PackIcon('send', color: soft),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
