@@ -7,12 +7,14 @@ import 'invitation.dart';
 import 'rtc_native.dart' if (dart.library.js_interop) 'rtc_web.dart';
 
 const communitySite = 'https://voice.wsryhc.top';
-const communityName = 'WSRYHC 公益站';
+const communityName = '官方公益协调站 · WSRYHC';
+const communityJoinHint = '粘贴完整邀请链接，或输入官方公益协调站的 32 位邀请码。访客无需开房凭据。';
+const communityJoinAction = '使用官方公益协调站邀请码';
 
 String communityInvite(String input) {
   final code = input.trim();
   if (!RegExp(r'^[A-Za-z0-9_-]{32}$').hasMatch(code)) {
-    throw const FormatException('请先粘贴公益站的 32 位邀请码。完整邀请链接可以直接加入。');
+    throw const FormatException('请先粘贴官方公益协调站的 32 位邀请码。完整邀请链接可以直接加入。');
   }
   return '$communitySite/#invite=$code';
 }

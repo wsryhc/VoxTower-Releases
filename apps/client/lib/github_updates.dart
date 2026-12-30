@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'verified.dart';
 
 const releaseRepo = 'wsryhc/VoxTower-Releases';
+const mirrorHost = 'gh-proxy.org';
 
 const releaseAssets = <String, String>{
   'windowsSetup': 'VoxTower-Setup-x64.exe',
@@ -32,8 +33,9 @@ String get currentTarget {
       : 'windows';
 }
 
-Uri releaseUrl(String item, {int? version}) {
-  const base = 'https://github.com/$releaseRepo/releases';
+Uri releaseUrl(String item, {int? version, bool mirror = false}) {
+  const origin = 'https://github.com/$releaseRepo/releases';
+  final base = mirror ? 'https://$mirrorHost/$origin' : origin;
   if (item == 'manifest') {
     return Uri.parse('$base/latest/download/release.json');
   }
@@ -48,7 +50,7 @@ Uri releaseUrl(String item, {int? version}) {
   return Uri.parse('$base/download/v$version/$name');
 }
 
-Uri githubRedirect(Uri source, String location) {
+Uri githubRedirect(Uri source, String location, {bool mirror = false}) {
   final next = source.resolve(location);
   const hosts = {
     'github.com',
@@ -56,20 +58,33 @@ Uri githubRedirect(Uri source, String location) {
     'objects.githubusercontent.com',
     'github-releases.githubusercontent.com',
   };
-  if (next.scheme != 'https' ||
-      next.port != 443 ||
-      next.userInfo.isNotEmpty ||
-      !hosts.contains(next.host)) {
-    throw const FormatException('更新链接不是 GitHub 下载地址。');
+  bool secure(Uri url) =>
+      url.scheme == 'https' &&
+      url.port == 443 &&
+      url.userInfo.isEmpty &&
+      !url.hasFragment;
+  if (secure(next)) {
+    if (hosts.contains(next.host)) return next;
+    // The proxy wraps GitHub's signed CDN URL in its own HTTPS redirect.
+    if (mirror &&
+        next.host == mirrorHost &&
+        next.path.startsWith('/https://')) {
+      final nested = Uri.tryParse(next.path.substring(1));
+      if (nested != null && secure(nested) && hosts.contains(nested.host)) {
+        return next;
+      }
+    }
   }
-  return next;
+  throw const FormatException('更新源返回了不受信任的下载地址。');
 }
 
 class GithubUpdates {
+  GithubUpdates({this.mirror = false});
+  final bool mirror;
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
   void close() => _http.close(force: true);
   Future<HttpClientResponse> request(String item, {int? version}) async {
-    var url = releaseUrl(item, version: version);
+    var url = releaseUrl(item, version: version, mirror: mirror);
     for (int step = 0; step <= 5; step++) {
       final req = await _http.getUrl(url).timeout(const Duration(seconds: 20));
       req.followRedirects = false;
@@ -80,7 +95,7 @@ class GithubUpdates {
       if (!response.isRedirect || location == null) {
         throw HttpException('GitHub HTTP ${response.statusCode}');
       }
-      url = githubRedirect(url, location);
+      url = githubRedirect(url, location, mirror: mirror);
       await response.drain<void>().timeout(const Duration(seconds: 10));
     }
     throw const HttpException('GitHub 重定向次数过多');

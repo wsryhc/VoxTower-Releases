@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'verified.dart';
 import 'call_options.dart';
+import 'choices.dart';
 
 class ReleaseManager extends ChangeNotifier {
   ReleaseManager(this.options, this.save);
@@ -51,7 +52,21 @@ class ReleaseManager extends ChangeNotifier {
   GithubUpdates? _client;
   bool get automatic => options.githubUpdates;
   String get platform => currentTarget;
-  String note = '从 GitHub Releases 获取更新，与语音服务器无关。';
+  String note = '只下载公开发布文件，不经过语音服务器。';
+  String get source => options.updateMirror ? 'GH-Proxy 镜像' : 'GitHub 官方源';
+  Future<void> changeSource(bool mirror) async {
+    if (closed || busy || mirror == options.updateMirror) return;
+    options.updateMirror = mirror;
+    info = null;
+    ready = null;
+    update('已切换至$source，点击「检查更新」获取最新版本。');
+    try {
+      await save();
+    } catch (_) {
+      if (!closed) update('本次已切换更新源，但未能保存设置。');
+    }
+  }
+
   ReleaseInfo? info;
   File? ready;
   void update(String s) {
@@ -77,14 +92,18 @@ class ReleaseManager extends ChangeNotifier {
     busy = true;
     ready = null;
     info = null;
-    update('正在核对更新清单…');
+    update('正在通过$source核对更新清单…');
     File? temp;
     try {
-      final client = _client = GithubUpdates();
+      final client = _client = GithubUpdates(mirror: options.updateMirror);
       final r = await ReleaseInfo.parse(await client.manifest(), platform);
       if (closed) return;
       if (r.version <= buildNumber) {
-        update('当前为 V$buildNumber，GitHub 上没有更新版本。');
+        update(
+          r.version < buildNumber
+              ? '$source返回了旧版本 V${r.version}，已跳过。可切换更新源重试。'
+              : '当前为 V$buildNumber，$source没有更新版本。',
+        );
         return;
       }
       info = r;
@@ -133,7 +152,7 @@ class ReleaseManager extends ChangeNotifier {
       ready = dest;
       update('V${r.version} 下载和校验完成。请在通话结束后安装。');
     } catch (_) {
-      update('更新失败，请检查 GitHub 连接、文件校验或可用空间。');
+      update('$source更新失败，请检查网络和可用空间，或切换更新源后重试。');
     } finally {
       _client?.close();
       _client = null;
@@ -236,12 +255,34 @@ class ReleaseManager extends ChangeNotifier {
           '客户端更新 · V$buildNumber',
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
-        const Text('GitHub · $releaseRepo'),
+        const SizedBox(height: 12),
+        VoxPicker<bool>(
+          initialValue: options.updateMirror,
+          decoration: const InputDecoration(
+            labelText: '更新源',
+            prefixIcon: Icon(Icons.cloud_download_outlined),
+          ),
+          items: const [
+            DropdownMenuItem(value: false, child: Text('GitHub 官方源')),
+            DropdownMenuItem(value: true, child: Text('GH-Proxy 镜像')),
+          ],
+          onChanged: busy
+              ? null
+              : (v) {
+                  if (v != null) unawaited(changeSource(v));
+                },
+        ),
+        const SizedBox(height: 8),
+        Text(
+          options.updateMirror
+              ? '第三方 $mirrorHost 可见你的 IP 和下载文件名。若同步延迟，请切回 GitHub 官方源。'
+              : '直连 $releaseRepo。连接慢时可手动选择第三方镜像。',
+        ),
         if (Platform.isAndroid) Text('自动匹配安装包 · $platform'),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('启动 VoxTower 时自动检查更新'),
-          subtitle: const Text('直连 GitHub。下载后验证发布签名和文件完整性。'),
+          subtitle: const Text('使用所选更新源。两种来源均校验发布签名与文件完整性。'),
           value: automatic,
           onChanged: (v) {
             options.githubUpdates = v;

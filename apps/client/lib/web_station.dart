@@ -182,7 +182,7 @@ extension StationWeb on WebRoom {
       clearSecrets();
       el('invite-label').hidden = selected.toJS;
       el('station-form').hidden = (!selected).toJS;
-      el('entry-title').textContent = selected ? '连接服务器' : '加入语音房';
+      el('entry-title').textContent = selected ? '连接常驻服务器' : '加入临时房';
       el('privacy').textContent = selected
           ? '服务器转发语音，文字按服务器设置保留。只连接信任的站点。'
           : '仅直连 · 成员可能看到彼此的公网 IP。部分网络可能无法互通。';
@@ -636,7 +636,7 @@ extension StationWeb on WebRoom {
     }
     if (node.admin && node.accessTools) {
       panel.appendChild(
-        action('权限管理', () => accessPanel(node))..id = 'open-access',
+        action('服务器管理', () => accessPanel(node))..id = 'open-access',
       );
     }
     if (node.admin && node.layoutTools) {

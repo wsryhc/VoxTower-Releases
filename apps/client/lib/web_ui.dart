@@ -294,6 +294,7 @@ class WebRoom {
       saveOptions();
     };
     playback.bindOutput();
+    button('sponsor-invite').textContent = communityJoinAction;
     button('sponsor-invite').onclick = ((web.Event _) {
       if (!permanent &&
           RegExp(r'^[A-Za-z0-9_-]{32}$').hasMatch(link.value.trim())) {
@@ -423,7 +424,7 @@ class WebRoom {
         : invite?.pin != null
         ? '局域网手机邀请需要使用 Windows 或 Android 客户端。'
         : invite == null
-        ? '可粘贴完整邀请链接，或输入 WSRYHC 公益站的 32 位邀请码。'
+        ? communityJoinHint
         : '将连接到 ${invite.site.origin}，请确认你信任该站点。';
   }
 
@@ -465,7 +466,7 @@ class WebRoom {
           message('error', '邀请地址格式不正确，请重新复制。');
           return;
         }
-        if (web.window.confirm('前往 ${target.origin} 加入语音房？\n请确认这是你信任的站点。')) {
+        if (web.window.confirm('前往 ${target.origin} 加入临时房？\n请确认这是你信任的站点。')) {
           web.window.location.assign(target.href);
         }
         return;
@@ -550,7 +551,7 @@ class WebRoom {
       button('presence').hidden = true.toJS;
       el('presence-items').textContent = '';
       el('presence-summary').textContent = '';
-      web.document.title = 'VoxTower · 加入语音房';
+      web.document.title = 'VoxTower · 加入临时房';
       current = null;
       unawaited(checkWebVersion());
       s.dispose();

@@ -721,7 +721,7 @@ class _LobbyState extends State<Lobby> {
           online &&
           !sponsor &&
           !RegExp(r'^[^\s]{20,128}$').hasMatch(hostKey.text.trim())) {
-        throw const FormatException('请输入协调站生成的开房密钥，访客请切到「加入房间」。');
+        throw const FormatException('请输入私人开房密钥，访客请切到「加入临时房」。');
       }
       if (!mounted) return;
       setState(() => error = null);
@@ -869,7 +869,7 @@ class _LobbyState extends State<Lobby> {
             SegmentedButton<bool>(
               segments: const [
                 ButtonSegment(value: true, label: Text('临时开房')),
-                ButtonSegment(value: false, label: Text('加入房间')),
+                ButtonSegment(value: false, label: Text('加入临时房')),
               ],
               selected: {hosting},
               showSelectedIcon: false,
@@ -881,7 +881,7 @@ class _LobbyState extends State<Lobby> {
             )
           else
             const Text(
-              '加入语音房',
+              '加入临时房',
               style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
             ),
           const SizedBox(height: 22),
@@ -904,44 +904,56 @@ class _LobbyState extends State<Lobby> {
             )
           else ...[
             if (hosting) ...[
-              SegmentedButton<_Scope>(
+              SegmentedButton<bool>(
                 segments: const [
-                  ButtonSegment(value: _Scope.local, label: Text('本机测试')),
-                  ButtonSegment(value: _Scope.lan, label: Text('局域网开房')),
-                  ButtonSegment(value: _Scope.online, label: Text('公网开房')),
+                  ButtonSegment(value: false, label: Text('本地 / 局域网开房')),
+                  ButtonSegment(value: true, label: Text('公网开房')),
                 ],
-                selected: {scope},
+                selected: {online},
                 showSelectedIcon: false,
-                onSelectionChanged: starting || checking
+                onSelectionChanged: starting || checking || readingPass
                     ? null
-                    : (selected) {
-                        setState(() {
-                          scope = selected.first;
-                          error = null;
-                          report = null;
-                        });
-                        if (lan) refreshNetworks();
-                      },
+                    : (selected) => setState(() {
+                        scope = selected.first ? _Scope.online : _Scope.local;
+                        hostKey.clear();
+                        error = report = null;
+                      }),
               ),
+              if (!online)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('局域网开房'),
+                  subtitle: Text(lan ? '允许同一局域网内的设备加入' : '仅限本机测试'),
+                  value: lan,
+                  onChanged: starting || checking
+                      ? null
+                      : (enabled) {
+                          setState(() {
+                            scope = enabled ? _Scope.lan : _Scope.local;
+                            error = report = null;
+                          });
+                          if (enabled) refreshNetworks();
+                        },
+                ),
               const SizedBox(height: 16),
             ],
             if (online) ...[
-              DropdownButtonFormField<bool>(
+              VoxPicker<bool>(
                 initialValue: sponsor,
-                isExpanded: true,
                 decoration: const InputDecoration(
-                  labelText: '协调站',
+                  labelText: '选择协调站',
                   prefixIcon: Icon(Icons.public),
                 ),
                 items: const [
-                  DropdownMenuItem(value: false, child: Text('自建站 · 私人密钥')),
+                  DropdownMenuItem(value: false, child: Text('自建协调站')),
                   DropdownMenuItem(value: true, child: Text(communityName)),
                 ],
                 onChanged: starting || checking || readingPass
                     ? null
                     : (v) {
+                        if (v == null || v == sponsor) return;
                         setState(() {
-                          sponsor = v == true;
+                          sponsor = v;
                           hostKey.clear();
                           publicAddress.text = sponsor ? communitySite : '';
                           error = report = null;
@@ -1008,9 +1020,9 @@ class _LobbyState extends State<Lobby> {
                 onSubmitted: (_) => _enter(),
                 decoration: InputDecoration(
                   labelText: online
-                      ? '公网协调站 HTTPS 地址'
+                      ? '协调站地址（HTTPS）'
                       : hosting
-                      ? '协调站地址'
+                      ? '本机服务地址'
                       : '完整邀请链接',
                   prefixIcon: Icon(hosting ? Icons.dns_outlined : Icons.link),
                   hintText: hosting
@@ -1026,17 +1038,17 @@ class _LobbyState extends State<Lobby> {
                   ? '房主在内最多 $temporaryRoomCapacity 人。选择与手机同网的地址。开房时仅向该子网开放加密信令，结束后自动关闭。'
                   : online
                   ? sponsor
-                        ? '公益站 · 最多 $temporaryRoomCapacity 人直连（含房主），上限 8 小时，独处 20 分钟后关闭。每个网络最多同时 2 间，10 分钟内最多 6 次。'
-                        : '只填写自己的站点。密钥仅用于开房，不会写入邀请链接。'
+                        ? '公益开房 · 最多 $temporaryRoomCapacity 人直连（含房主），上限 8 小时，独处 20 分钟后关闭。每个公网 IP 最多同时 2 间，10 分钟内最多 6 次。'
+                        : '只填写你信任的协调站。私人开房密钥仅用于创建临时房，不会写入邀请链接。'
                   : hosting
-                  ? '最多 $temporaryRoomCapacity 人（含房主），默认仅限本机。同一 Wi-Fi 选局域网，跨网选公网开房。'
+                  ? '最多 $temporaryRoomCapacity 人（含房主），默认仅限本机。同一 Wi-Fi 打开局域网开房，跨网选公网开房。'
                   : origin != null &&
                         Invitation.localOnly(origin.host) &&
                         !canHost
                   ? '这是电脑的本机地址，请改用局域网邀请。'
                   : origin != null && origin.host.isNotEmpty
                   ? '将连接到 ${preview?.site.origin ?? origin.host}，请确认你信任该站点。'
-                  : '粘贴完整邀请链接，或输入 WSRYHC 公益站的 32 位邀请码。',
+                  : communityJoinHint,
               style: const TextStyle(color: soft, fontSize: 13),
             ),
             if (!permanent &&
@@ -1056,7 +1068,7 @@ class _LobbyState extends State<Lobby> {
                 RegExp(r'^[A-Za-z0-9_-]{32}$').hasMatch(link.text.trim()))
               TextButton.icon(
                 icon: const Icon(Icons.public),
-                label: const Text('使用 WSRYHC 公益站邀请码'),
+                label: const Text(communityJoinAction),
                 onPressed: () =>
                     setState(() => link.text = communityInvite(link.text)),
               ),
@@ -1094,8 +1106,8 @@ class _LobbyState extends State<Lobby> {
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: const InputDecoration(
-                  labelText: '开房密钥',
-                  hintText: '服务器上的 host.key',
+                  labelText: '私人开房密钥',
+                  hintText: '初始密钥见 host.key，修改后请用新密钥',
                   prefixIcon: Icon(Icons.key),
                 ),
                 onSubmitted: (_) => _enter(),

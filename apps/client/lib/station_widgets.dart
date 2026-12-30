@@ -640,7 +640,7 @@ class ChannelPanel extends StatelessWidget {
         TextButton.icon(
           onPressed: node.online ? () => showAccessPanel(context, node) : null,
           icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
-          label: const Text('权限管理'),
+          label: const Text('服务器管理'),
         ),
       if (node.admin && node.layoutTools)
         TextButton.icon(

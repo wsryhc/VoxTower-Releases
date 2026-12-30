@@ -6,6 +6,15 @@ VoxTower 是面向游戏小队和朋友群的语音聊天软件。Windows 可以
 
 > **允许自建服务器收费托管。** 个人和企业均可出租自建常驻服、按月收费，并就带宽、存储、部署和运维获得合理利润。不得倒卖软件、对原有功能收费或转售官方公益资源。其他商业用途须另获书面授权。详见[使用许可第三、四条](LICENSE)。
 
+## [V35 更新](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v35)
+
+- **可选更新源**　Windows 和 Android 在首页齿轮「启动设置与检查更新 → 客户端更新 → 更新源」选择「GitHub 官方源」或「GH-Proxy 镜像」。默认直连 GitHub，选择保存在本机。手动检查、启动检查和下载都使用所选来源。切换后点击「检查更新」即可。
+- **镜像说明**　镜像由第三方 [GH-Proxy](https://gh-proxy.com/docs/github-accelerator) 提供，下载域名为 gh-proxy.org。镜像可见请求 IP、客户端版本和公开文件名，不会收到服务器密码、邀请或开房密钥。两种来源都验证发布签名与安装包 SHA-256。镜像可能同步延迟或暂时不可用，可切回官方源重试。网页随站点部署更新，不通过镜像更新。
+- **加入与收藏**　Windows、Android 和网页统一使用「加入临时房」「添加服务器」和「服务器收藏」。访客只需邀请，不用填写开房密钥。
+- **Windows 临时开房**　本地模式默认仅限本机，可打开局域网开房。公网模式中，「自建协调站」使用私人开房密钥，「官方公益协调站 · WSRYHC」使用独立的签名凭据。切换时会清空私人密钥输入框。
+- **服务器管理**　原「权限管理」分为「常驻服务器设置」「频道与权限」「临时协调服务」「流量监控与带宽保护」。管理员可在「临时协调服务」查看临时房间统计。仅官方公益协调站显示公益开关与限制。
+- **站点升级**　已有 V34 核心的站点只需将 [VoxTower-Web-V35.zip](https://github.com/wsryhc/VoxTower-Releases/releases/download/v35/VoxTower-Web-V35.zip) 中的 voxtower.js 和 index.html 更新到网页目录。V33 及更早版本请先备份再使用完整部署包。
+
 ## [V34 更新](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v34)
 
 - **切网恢复**　手机在 Wi-Fi 和移动网络间切换时可以接回原来的常驻频道，无需顶替登录。恢复后保持静音，请手动开麦。
@@ -21,6 +30,8 @@ VoxTower 是面向游戏小队和朋友群的语音聊天软件。Windows 可以
 - **进出记录**在聊天顶部显示最新动态，点击查看本次连接的最近 100 条。记录成员加入、离开和可见语音频道切换，离开后清空，不影响聊天未读数。
 
 ## 房间与部署
+
+[查看三端功能入口和各项管理操作](GUIDE.md#从哪里开房和管理服务器)。
 
 - 临时房最多 **5 人（含房主）**，常驻服最多 20 人。五人直连时，每位发言者最多向其他四人各发一份音频。使用旧协调站时上限仍为 4 人。
 - Windows、Android 和网页版统一使用紫色渐变底的白色声波标志。
@@ -38,7 +49,7 @@ VoxTower 是面向游戏小队和朋友群的语音聊天软件。Windows 可以
 | [Android 通用 APK](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android.apk) | 在手机上打开 APK，按系统提示安装。测试版沿用旧版的本地调试签名证书。遇到签名冲突时请先联系发布者，避免卸载丢失数据。 |
 | 网页端 | 访问所加入的 VoxTower 站点即可。 |
 
-Windows 和 Android 客户端可以检查 GitHub 更新。网页由站点提供，随站点部署更新。请从发布页的附件下载可执行版本。V31 及更早的发布标签创建于源码合并之前，这些标签下的 Source code 压缩包只有说明文件。[V31 源码快照](https://github.com/wsryhc/VoxTower-Releases/tree/c6ec2353b8ee43a4420c0a7222e2bc82b42d5dd1) 单独保留。从 V32 起，每次发布标签都包含对应源码。
+Windows 和 Android 客户端可以通过 GitHub 或手动选择的镜像检查更新。网页由站点提供，随站点部署更新。请从发布页的附件下载可执行版本。V31 及更早的发布标签创建于源码合并之前，这些标签下的 Source code 压缩包只有说明文件。[V31 源码快照](https://github.com/wsryhc/VoxTower-Releases/tree/c6ec2353b8ee43a4420c0a7222e2bc82b42d5dd1) 单独保留。从 V32 起，每次发布标签都包含对应源码。
 
 ## 怎么选房间
 
@@ -47,7 +58,7 @@ Windows 和 Android 客户端可以检查 GitHub 更新。网页由站点提供�
 | 临时组队 | Windows 开房，朋友打开邀请链接 | 成员间直连，严格 NAT 下可能失败，成员可能看到对方的网络地址 |
 | 长期使用 | 自建常驻服，用地址、昵称和站点密码加入 | 服务端转发，带宽需求随发言者和听众人数增加 |
 
-[Linux x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) 和 [Windows Server x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip) 均可选择只开临时协调站，或同时提供常驻频道和临时开房。自建站使用自己的私人开房密钥。
+[Linux x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) 和 [Windows Server x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip) 均可选择只开临时协调站，或同时提供常驻频道和临时开房。自建协调站使用自己的私人开房密钥。
 
 ## 插件和源码
 

@@ -100,7 +100,7 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     await tester.pumpWidget(const VoxTower());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('加入房间'));
+    await tester.tap(find.text('加入临时房').last);
     await tester.pumpAndSettle();
     final scan = find.text('扫码加入');
     await tester.ensureVisible(scan);

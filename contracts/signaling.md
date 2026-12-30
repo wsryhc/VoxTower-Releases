@@ -115,6 +115,6 @@ IP 取自服务端看到的对端地址。本机回环反代需由受信的 Ngin
 
 ## V31 公益临时房
 
-- create 增加 community 布尔值。仅启用公益站的非浏览器连接可带 community=true 与 pass 字符串开房。pass 为完整 vox-room-pass-1 JSON（最多 4096 字节），不得同时传非空 hostKey。使用发布公钥验签，消息为 VoxTower/room-pass/1、零字节和原始负载。校验 origin、scope=temporary:create、issued 和 expires（Unix 秒），最多 180 天，容忍签发时钟快 300 秒。拒绝旧口令和旧版文件。私人密钥只在 community=false 或省略时验证。邀请和恢复消息中不返回凭据。preview、created、joined、resumed 的 community 表示房间类型，ready 的同名字段表示是否开放。
+- create 增加 community 布尔值。仅连接到已允许公益开房的官方公益协调站时，非浏览器房主可带 community=true 与 pass 字符串开房。pass 为完整 vox-room-pass-1 JSON（最多 4096 字节），不得同时传非空 hostKey。使用发布公钥验签，消息为 VoxTower/room-pass/1、零字节和原始负载。校验 origin、scope=temporary:create、issued 和 expires（Unix 秒），最多 180 天，容忍签发时钟快 300 秒。拒绝旧口令和旧版文件。私人密钥只在 community=false 或省略时验证。邀请和恢复消息中不返回凭据。preview、created、joined、resumed 的 community 表示房间类型，ready 的同名字段表示是否开放。
 - 错误码包括 community_off、community_key、community_expired、community_full、rate_limit、proxy_ip、community_timeout。公益凭据只代表公共开房资格，不登录账号。
 - 管理员 control.overview.coordination 和 health.days 提供站点计数器及日报。account 新增 mode=serverPassword、hostSecret 和 community，须重新验证 adminKey。前两项以 secret 传新值，后一项以 closed 暂停或启用新建。

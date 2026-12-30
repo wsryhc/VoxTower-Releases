@@ -16,6 +16,20 @@ class _Server extends Station {
   }
   @override
   Future<AccessEditor?> editor() async => AccessEditor(this, {
+    if (managementTools)
+      'overview': {
+        'coordination': {
+          'available': true,
+          'public': true,
+          'enabled': true,
+          'cap': 16,
+          'rooms': 2,
+          'community': 1,
+          'clients': 3,
+          'connections': 3,
+          'total': {},
+        },
+      },
     'groups': {
       '朋友': ['chat'],
     },
@@ -92,16 +106,28 @@ void main() {
           ),
         );
         expect(find.textContaining('已绑定管理员'), findsOneWidget);
-        await t.tap(find.text('权限管理'));
+        await t.tap(find.text('服务器管理'));
         await t.pumpAndSettle();
-        await t.tap(find.text('频道分类与访问').first);
+        expect(find.text('服务器概览'), findsOneWidget);
+        await t.tap(find.text('临时协调服务'));
         await t.pumpAndSettle();
-        await t.scrollUntilVisible(
-          find.text('服务器概览'),
-          100,
-          scrollable: find.byType(Scrollable).last,
-        );
-        await t.tap(find.text('服务器概览'));
+        expect(find.textContaining('同一协调站'), findsOneWidget);
+        expect(find.text('保存'), findsNothing);
+        await t.tap(find.text('临时房间统计'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('允许公益开房'));
+        await t.pumpAndSettle();
+        expect(find.textContaining('私人开房和常驻服务器不受影响'), findsOneWidget);
+        await t.enterText(find.byType(TextFormField), 'test-only');
+        await t.ensureVisible(find.text('流量监控与带宽保护'));
+        await t.tap(find.text('流量监控与带宽保护'));
+        await t.pumpAndSettle();
+        expect(find.text('常驻语音流量日报'), findsOneWidget);
+        expect(find.byType(TextFormField), findsNothing);
+        await t.tap(find.text('频道与权限'));
+        await t.pumpAndSettle();
+        expect(find.text('频道分类与访问'), findsOneWidget);
+        await t.tap(find.text('常驻服务器设置'));
         await t.pumpAndSettle();
         expect(find.textContaining('附件占用'), findsOneWidget);
         expect(t.takeException(), isNull);
@@ -239,7 +265,7 @@ void main() {
       );
       expect(find.text('赛事'), findsOneWidget);
       expect(find.text('🔒 组队'), findsOneWidget);
-      await t.tap(find.text('权限管理'));
+      await t.tap(find.text('服务器管理'));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextFormField), '大厅');
       await t.tap(find.text('保存'));

@@ -97,7 +97,26 @@ Future<void> showAccessPanel(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  pick('操作', model.options, model.action, model.select),
+                  if (model.sections.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _ManagementSections(
+                        model,
+                        (id) => refresh(() {
+                          error = null;
+                          model.select(id);
+                        }),
+                      ),
+                    ),
+                  pick('操作', model.visibleOptions, model.action, model.select),
+                  if (model.sectionNote.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        model.sectionNote,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   if (model.showTarget)
                     pick('管理对象', model.targets, model.target, model.focus),
                   if (model.hint.isNotEmpty)
@@ -219,4 +238,62 @@ Future<void> showAccessPanel(
       },
     ),
   );
+}
+
+class _ManagementSections extends StatelessWidget {
+  const _ManagementSections(this.model, this.choose);
+  final AccessEditor model;
+  final ValueChanged<String> choose;
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = model.sections.entries.toList();
+    final colors = Theme.of(context).colorScheme;
+    Widget tab(MapEntry<String, Map<String, String>> group) {
+      final active = model.section == group.key;
+      return Expanded(
+        child: Semantics(
+          selected: active,
+          child: TextButton(
+            style: TextButton.styleFrom(
+              backgroundColor: active
+                  ? colors.primaryContainer
+                  : colors.surfaceContainerHighest,
+              foregroundColor: active
+                  ? colors.onPrimaryContainer
+                  : colors.onSurfaceVariant,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+            ),
+            onPressed: () {
+              if (!active) choose(group.value.keys.first);
+            },
+            child: Text(group.key, textAlign: TextAlign.center),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < groups.length; i += 2)
+          Row(
+            children: [
+              tab(groups[i]),
+              if (i + 1 < groups.length) ...[
+                const SizedBox(width: 8),
+                tab(groups[i + 1]),
+              ],
+            ],
+          ),
+      ],
+    );
+  }
 }

@@ -5,11 +5,13 @@ import 'lib/github_updates.dart';
 import 'lib/verified.dart';
 
 Future<void> main(List<String> args) async {
-  final client = GithubUpdates();
+  final mirror = args.length == 1 && args.first == '--mirror';
+  final local = args.isNotEmpty && !mirror;
+  final client = GithubUpdates(mirror: mirror);
   final external = HttpClient()
     ..connectionTimeout = const Duration(seconds: 20);
   try {
-    final raw = args.isEmpty
+    final raw = !local
         ? await client.manifest()
         : await File('${args.single}/release.json').readAsBytes();
     final release = await ReleaseInfo.parse(raw, 'windows');
@@ -21,7 +23,7 @@ Future<void> main(List<String> args) async {
       'pluginGuide': 'PLUGIN-DEVELOPMENT.md',
       'pluginExamples': 'VoxTower-Plugin-Examples.zip',
     };
-    for (final id in [...releaseAssets.keys, ...extras.keys]) {
+    for (final id in [...releaseAssets.keys, if (!mirror) ...extras.keys]) {
       if (id == 'windowsSetup' && release.version < 33) continue;
       final meta = await ReleaseInfo.parse(raw, id);
       final url = extras.containsKey(id)
@@ -30,7 +32,7 @@ Future<void> main(List<String> args) async {
               '/$releaseRepo/releases/download/v${meta.version}/${extras[id]}',
             )
           : releaseUrl(id, version: meta.version);
-      final remote = args.isNotEmpty
+      final remote = local
           ? null
           : extras.containsKey(id)
           ? await (await external.getUrl(url)).close()

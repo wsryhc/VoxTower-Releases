@@ -5,8 +5,8 @@ if not exist "client\voxtower.exe" goto missing
 if not exist "web\index.html" goto missing
 if not exist "client\voxtower-core.exe" goto missing
 if not exist "web\voxtower.js" goto missing
-echo VoxTower V34 - Temporary rooms and permanent servers [Web V34]
-echo Android: join via LAN or HTTPS invitation. Public hosting requires your own HTTPS site.
+echo VoxTower V35 - Temporary rooms and permanent servers [Web V35]
+echo Android: join via LAN or HTTPS invitation. Public hosting uses a private coordinator key or an official community pass.
 echo Web client: http://127.0.0.1:8787/
 echo Listen on this PC: http://127.0.0.1:8787/?listen=1
 echo Web directory: "%~dp0web"

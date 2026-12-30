@@ -26,45 +26,86 @@ void main() {
       endsWith('/v29/VoxTower-Android.apk'),
     );
   });
-  test('GitHub only, no inherited server or downloads, limited redirects', () {
-    final o = CallOptions()
-      ..read('{"updateSite":"https://old.example","autoFetch":true}');
-    expect(o.githubUpdates, isFalse);
-    expect(o.autoFetch, isFalse);
-    expect(o.encode(), isNot(contains('old.example')));
-    final uri = releaseUrl('manifest');
+  test('mirror is opt-in, pins versions and checks nested redirects', () {
+    final options = CallOptions()
+      ..read('{"updateMirror":"https://other.example"}');
+    expect(options.updateMirror, isFalse);
+    options.updateMirror = true;
+    final saved = CallOptions()..read(options.encode());
+    expect(saved.updateMirror, isTrue);
+    expect(saved.githubUpdates, isFalse);
+    final uri = releaseUrl('manifest', mirror: true);
+    expect(uri.toString(), 'https://gh-proxy.org/${releaseUrl("manifest")}');
+    for (final id in releaseAssets.keys) {
+      expect(
+        releaseUrl(id, version: 35, mirror: true).toString(),
+        'https://gh-proxy.org/${releaseUrl(id, version: 35)}',
+      );
+    }
+    const cdn =
+        'https://gh-proxy.org/https://release-assets.githubusercontent.com/asset?sig=test';
+    expect(githubRedirect(uri, cdn, mirror: true).toString(), cdn);
     expect(
-      uri.toString(),
-      'https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/release.json',
-    );
-    expect(
-      releaseUrl('android', version: 28).path,
-      endsWith('/download/v28/VoxTower-Android.apk'),
-    );
-    expect(
-      githubRedirect(
-        uri,
-        '/wsryhc/VoxTower-Releases/releases/download/v28/release.json',
-      ).host,
-      'github.com',
-    );
-    expect(
-      githubRedirect(
-        uri,
-        'https://release-assets.githubusercontent.com/demo',
-      ).scheme,
-      'https',
+      () => githubRedirect(releaseUrl('manifest'), cdn),
+      throwsFormatException,
     );
     for (final url in [
-      'http://github.com/a',
-      'https://github.com.attacker.example/a',
-      'https://github.com:8888/a',
-      'https://user@github.com',
-      'https://127.0.0.1/',
+      'https://gh-proxy.org/https://github.com.example.org/file',
+      'https://gh-proxy.org/https://github.com@other.example/file',
+      'https://gh-proxy.org/http://github.com/file',
+      'https://gh-proxy.org/https://127.0.0.1/file',
+      'https://gh-proxy.org:8443/https://github.com/file',
+      'https://gh-proxy.org/not-a-release',
+      'http://gh-proxy.org/https://github.com/file',
     ]) {
-      expect(() => githubRedirect(uri, url), throwsFormatException);
+      expect(
+        () => githubRedirect(uri, url, mirror: true),
+        throwsFormatException,
+      );
     }
   });
+  test(
+    'GitHub by default, no inherited server or downloads, limited redirects',
+    () {
+      final o = CallOptions()
+        ..read('{"updateSite":"https://old.example","autoFetch":true}');
+      expect(o.githubUpdates, isFalse);
+      expect(o.autoFetch, isFalse);
+      expect(o.encode(), isNot(contains('old.example')));
+      final uri = releaseUrl('manifest');
+      expect(
+        uri.toString(),
+        'https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/release.json',
+      );
+      expect(
+        releaseUrl('android', version: 28).path,
+        endsWith('/download/v28/VoxTower-Android.apk'),
+      );
+      expect(
+        githubRedirect(
+          uri,
+          '/wsryhc/VoxTower-Releases/releases/download/v28/release.json',
+        ).host,
+        'github.com',
+      );
+      expect(
+        githubRedirect(
+          uri,
+          'https://release-assets.githubusercontent.com/demo',
+        ).scheme,
+        'https',
+      );
+      for (final url in [
+        'http://github.com/a',
+        'https://github.com.attacker.example/a',
+        'https://github.com:8888/a',
+        'https://user@github.com',
+        'https://127.0.0.1/',
+      ]) {
+        expect(() => githubRedirect(uri, url), throwsFormatException);
+      }
+    },
+  );
   test(
     'ed25519 envelope rejects modification and wrong purpose, keeps unsigned support',
     () async {

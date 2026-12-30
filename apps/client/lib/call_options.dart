@@ -67,6 +67,7 @@ class CallOptions {
   QuickPack? pack;
   bool adaptive = false;
   bool githubUpdates = false;
+  bool updateMirror = false;
   bool autoFetch = false;
   bool autoConnect = false, tray = false;
   String lastStation = '';
@@ -105,6 +106,7 @@ class CallOptions {
     tray = m['tray'] == true;
     lastStation = text('lastStation');
     githubUpdates = m['githubUpdates'] == true;
+    updateMirror = m['updateMirror'] == true;
     autoFetch = githubUpdates && m['autoFetch'] == true;
     pads = List.generate(4, (i) => text('pad$i'));
     gate = m['gate'] == true;
@@ -145,6 +147,7 @@ class CallOptions {
   String encode() => jsonEncode({
     'adaptive': adaptive,
     'githubUpdates': githubUpdates,
+    'updateMirror': updateMirror,
     'autoConnect': autoConnect,
     'lastStation': lastStation,
     'tray': tray,

@@ -70,6 +70,23 @@ void main() {
       AccessEditor(node, {}).options.keys,
       isNot(contains('serverPassword')),
     );
+    expect(
+      a.sections.values.expand((group) => group.keys),
+      unorderedEquals(a.options.keys),
+    );
+    a.select('communityLimits');
+    expect(a.editable, isFalse);
+    expect(a.section, '临时协调服务');
+    expect(a.visibleOptions, contains('community'));
+    expect(a.visibleOptions, isNot(contains('serverPassword')));
+    expect(a.hint, contains('公网 IP'));
+    final privateStation = AccessEditor(node, {
+      'overview': {
+        'coordination': {'public': true, 'available': false, 'total': {}},
+      },
+    })..select('nodeTraffic');
+    expect(privateStation.visibleOptions.keys, ['nodeTraffic', 'hostSecret']);
+    expect(privateStation.sectionNote, isNot(contains('公益')));
     a.select('nodeTraffic');
     expect(a.hint, contains('STUN'));
     expect(a.editable, isFalse);
@@ -116,7 +133,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('公网开房'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('自建站 · 私人密钥').last);
+        expect(find.text('私人开房密钥'), findsOneWidget);
+        await tester.tap(find.text('自建协调站').last);
         await tester.pumpAndSettle();
         await tester.tap(find.text(communityName).last);
         await tester.pumpAndSettle();
@@ -124,7 +142,7 @@ void main() {
         expect(find.text('导入凭据'), findsOneWidget);
         expect(find.textContaining('下载凭据'), findsNothing);
         expect(find.textContaining('GitHub'), findsNothing);
-        expect(find.text('开房密钥'), findsNothing);
+        expect(find.text('私人开房密钥'), findsNothing);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }

@@ -30,6 +30,13 @@ const select=async(p,kind,name)=>{
  await p.click('[data-kind="'+kind+'"][data-name="'+name+'"]');
 };
 const has=(p,sel,txt)=>p.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[sel,txt]);
+async function manage(page,mode){
+ const section=['nodeTraffic','hostSecret','community','communityLimits'].includes(mode)?'临时协调服务':
+   ['bandwidth','traffic'].includes(mode)?'流量监控与带宽保护':
+   ['access','group','assign','dropGroup','previewRole','archive','restore','ban','unban'].includes(mode)?'频道与权限':'常驻服务器设置';
+ await page.locator('#management-sections').getByRole('button',{name:section,exact:true}).click();
+ await page.selectOption('#access-action',mode);
+}
 async function login(name,admin,width=1140,mode='guest',personal='test-role-account',takeover=false){
  const p=await browser.newPage({viewport:{width,height:800}});
  p.setDefaultTimeout(13500);
@@ -77,15 +84,15 @@ async function audioStats(p){
 }
 async function transferTest(){
  const a=await login('站长',true,1140,'register'),b=await login('手机',false,375);
- const panel=async mode=>{await a.click('#open-access');await a.selectOption('#access-action',mode)};
+ const panel=async mode=>{await a.click('#open-access');await manage(a,mode)};
  await panel('overview');await has(a,'#access-fields','语音端口');
- await a.selectOption('#access-action','traffic');
+ await manage(a,'traffic');
  await has(a,'#access-fields','UTC');
- await a.selectOption('#access-action','previewRole');
+ await manage(a,'previewRole');
  await has(a,'#access-fields','文字频道');
  await a.selectOption('#access-target','member');await has(a,'#access-fields','综合');
  assert(!await a.isVisible('#access-save'));
- await a.selectOption('#access-action','content');
+ await manage(a,'content');
  await a.selectOption('#access-fileMiB','5');
  await a.check('#access-membersUpload');await a.check('#access-confirm');await a.click('#access-save');
  await a.waitForSelector('#account-result');await a.click('#access-close');
@@ -236,7 +243,7 @@ async function managementTest(){
  await has(owner,'#channels','已绑定管理员');
  await owner.waitForSelector('#open-access');
  const panel=async (mode,target)=>{
-  await owner.click('#open-access');await owner.selectOption('#access-action',mode);
+  await owner.click('#open-access');await manage(owner,mode);
   if(target)await owner.selectOption('#access-target',target);
  };
  const save=async()=>{
@@ -274,7 +281,7 @@ async function managementTest(){
  for(const action of ['bind','archive','restore','content'])assert(JSON.parse(json).some(row=>row.event===action));
  await owner.click('#access-close');
  const admin=await login('临时管理',true);
- await admin.click('#open-access');await admin.selectOption('#access-action','unbind');
+ await admin.click('#open-access');await manage(admin,'unbind');
  await admin.selectOption('#access-target','站长');
  await admin.fill('#access-adminKey',secret('admin.key'));await admin.check('#access-confirm');
  await admin.click('#access-save');
@@ -287,7 +294,7 @@ async function accountTest(){
  const a=await login('管理',true),u=await login('朋友甲',false),g=await login('访客',false);
  await has(a,'#count','3 / 20');
  const admin=async(mode,target)=>{
-  await a.click('#open-access');await a.selectOption('#access-action',mode);
+  await a.click('#open-access');await manage(a,mode);
   if(target)await a.selectOption('#access-target',target);
  };
  const save=async p=>{
@@ -351,7 +358,7 @@ async function accessTest(){
  assert.equal(await u.inputValue('#account-secret'),'');
  async function panel(action,target){
   await a.click('#open-access');
-  await a.selectOption('#access-action',action);
+  await manage(a,action);
   if(target)await a.selectOption('#access-target',target);
  }
  async function save(){
@@ -396,16 +403,36 @@ async function accessTest(){
 async function main(){
  await run();
  browser=await chromium.launch({channel:'chrome',headless:true,args});
+ if(process.argv.includes('--sections')){
+   const admin=await login('管理测试',true);
+   await admin.click('#open-access');
+   assert.equal(await admin.textContent('#access-title'),'服务器管理');
+   for(const width of [1140,340]){
+     await admin.setViewportSize({width,height:690});
+     for(const mode of ['serverPassword','nodeTraffic','access','bandwidth']){
+       await manage(admin,mode);
+       assert(await admin.locator('#access-panel').evaluate(p=>p.scrollWidth<=p.clientWidth+1));
+       if(mode==='serverPassword')await admin.fill('#access-adminKey','test-only');
+       if(mode==='nodeTraffic'){
+         assert.equal(await admin.locator('#access-adminKey').count(),0);
+         assert.equal(await admin.locator('#access-action option[value=community]').count(),0);
+         assert(!await admin.isVisible('#access-save'));
+       }
+     }
+   }
+   console.log('OK: admin sections, secret clearing, private server visibility and mobile layout');
+   return;
+ }
  if(process.argv.includes('--handoff')){
    const a=await login('管理',true,1140,'register');
    const b=await login('手机',false,375);
    await has(a,'#count','2 / 20');
    for(const [preset,mbps] of [['three',3],['custom',4.5]]) {
-     await a.click('#open-access');await a.selectOption('#access-action','bandwidth');
+     await a.click('#open-access');await manage(a,'bandwidth');
      await a.selectOption('#access-preset',preset);
      if(preset==='custom')await a.fill('#access-mbps',String(mbps));
      await a.click('#access-save');await has(a,'#account-result','已生效');await a.click('#access-close');
-     await a.click('#open-access');await a.selectOption('#access-action','overview');
+     await a.click('#open-access');await manage(a,'overview');
      await has(a,'#access-fields','出口 '+mbps+' Mbps');await a.click('#access-close');
    }
    for(const p of [a,b])await select(p,'voice','大厅');

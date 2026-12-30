@@ -52,9 +52,32 @@ extension AccessWeb on WebRoom {
         body.appendChild(label);
       }
 
-      select('action', '操作', model.options, model.action, (v) {
+      final sections = model.sections;
+      if (sections.length > 1) {
+        final group = web.HTMLDivElement()
+          ..id = 'management-sections'
+          ..setAttribute('role', 'group')
+          ..setAttribute('aria-label', '管理分类');
+        for (final section in sections.entries) {
+          final activeSection = model.section == section.key;
+          final tab = action(
+            section.key,
+            () {
+              if (activeSection) return;
+              model.select(section.value.keys.first);
+              renderFields();
+              el('access-action').focus();
+            },
+            selected: activeSection,
+          )..setAttribute('aria-pressed', '$activeSection');
+          group.appendChild(tab);
+        }
+        body.appendChild(group);
+      }
+      select('action', '操作', model.visibleOptions, model.action, (v) {
         model.select(v);
         renderFields();
+        el('access-action').focus();
       });
       if (model.showTarget) {
         select('target', '管理对象', model.targets, model.target, (v) {
@@ -64,6 +87,7 @@ extension AccessWeb on WebRoom {
       }
       void note(String text) =>
           body.appendChild(web.HTMLParagraphElement()..textContent = text);
+      if (model.sectionNote.isNotEmpty) note(model.sectionNote);
       if (model.hint.isNotEmpty) note(model.hint);
       if (model.action == 'audit') {
         if (model.log.isNotEmpty) {

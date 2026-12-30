@@ -55,7 +55,7 @@ void main() {
         await tester.tap(find.text('常驻服务器'));
         await tester.pumpAndSettle();
         expect(find.text('连接服务器'), findsOneWidget);
-        expect(find.text('开房密钥'), findsNothing);
+        expect(find.text('私人开房密钥'), findsNothing);
         final fields = find.byType(TextField);
         await tester.enterText(fields.at(1), 'voice.example');
         for (final i in [2, 3]) {
@@ -295,7 +295,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('启动设置与检查更新'));
       await tester.pumpAndSettle();
-      expect(find.text('GitHub · wsryhc/VoxTower-Releases'), findsOneWidget);
+      expect(find.text('更新源'), findsOneWidget);
+      await tester.ensureVisible(find.text('GitHub 官方源'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GitHub 官方源'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GH-Proxy 镜像').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('第三方 gh-proxy.org'), findsOneWidget);
+      expect(tester.takeException(), isNull);
       expect(find.text('启动 VoxTower 时自动检查更新'), findsOneWidget);
       expect(find.text('自动下载新版'), findsNothing);
       expect(
@@ -322,7 +330,7 @@ void main() {
     await tester.pumpWidget(const VoxTower());
     expect(find.text('临时开房'), findsNothing);
     expect(find.byType(TextField), findsNothing);
-    await tester.tap(find.text('加入房间').last);
+    await tester.tap(find.text('加入临时房').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '小满');
     final submit = find.text('申请加入');
@@ -358,8 +366,8 @@ void main() {
       await tester.tap(find.text('耳机原声').last);
       await tester.pumpAndSettle();
       expect(find.textContaining('请佩戴耳机'), findsOneWidget);
-      await tester.ensureVisible(find.text('加入房间').last);
-      await tester.tap(find.text('加入房间').last);
+      await tester.ensureVisible(find.text('加入临时房').last);
+      await tester.tap(find.text('加入临时房').last);
       await tester.pumpAndSettle();
       expect(find.text('申请加入'), findsOneWidget);
     } finally {

@@ -296,7 +296,7 @@ class Session {
       return;
     }
     if (_hostKey != null && (!host || !publicRoom)) {
-      leave('开房密钥只能用于 HTTPS 公网站点。');
+      leave('私人开房密钥只能用于 HTTPS 公网站点。');
       return;
     }
     if (host && !canHost) {
@@ -532,7 +532,7 @@ class Session {
                 'community_timeout': '公益临时房已达 8 小时，或独处超过 20 分钟。请重新开房。',
                 'rate_limit': '开房太频繁或同一网络已有 2 间公益房，请稍后再试。',
                 'proxy_ip': '协调站缺少反向代理真实 IP 设置，请联系站长。',
-                'host_key': '开房密钥不正确，请使用自己协调站的 host.key。访客无需密钥。',
+                'host_key': '私人开房密钥不正确，请确认协调站地址和当前密钥。访客无需密钥。',
                 'room_limit': '协调站房间已满，请稍后重试。',
               }[msg['code']] ??
               '操作未被允许。',

@@ -315,7 +315,7 @@ class ChatHome extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.fromLTRB(18, 22, 18, 12),
             child: Text(
-              '我的收藏',
+              '服务器收藏',
               style: TextStyle(
                 color: soft,
                 fontWeight: FontWeight.bold,
@@ -399,7 +399,7 @@ class ChatHome extends StatelessWidget {
               nickname.isEmpty ? '本机用户' : nickname,
               overflow: TextOverflow.ellipsis,
             ),
-            subtitle: const Text('未连接  ·  V34', style: TextStyle(color: soft)),
+            subtitle: const Text('未连接  ·  V35', style: TextStyle(color: soft)),
           ),
         ],
       ),
@@ -528,7 +528,7 @@ class ChatHome extends StatelessWidget {
                                 ),
                                 _JoinTile(
                                   Icons.link_rounded,
-                                  '加入房间',
+                                  '加入临时房',
                                   '粘贴邀请链接',
                                   live,
                                   () => open(false, false),
@@ -547,7 +547,7 @@ class ChatHome extends StatelessWidget {
                               Builder(
                                 builder: (ctx) => TextButton.icon(
                                   icon: const Icon(Icons.star_outline),
-                                  label: const Text('我的收藏'),
+                                  label: const Text('服务器收藏'),
                                   onPressed: () =>
                                       Scaffold.of(ctx).openDrawer(),
                                 ),

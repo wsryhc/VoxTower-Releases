@@ -41,7 +41,13 @@ class AccessEditor {
   final Map<String, dynamic> data;
   final bool personal;
   AccessEditor(this.node, this.data, {this.personal = false}) {
-    select(personal ? options.keys.first : 'access');
+    select(
+      personal
+          ? options.keys.first
+          : node.managementTools
+          ? 'overview'
+          : 'access',
+    );
   }
   static const actions = {
     'access': '频道分类与访问',
@@ -54,7 +60,7 @@ class AccessEditor {
   };
   static const management = {
     'overview': '服务器概览',
-    'traffic': '语音流量日报',
+    'traffic': '常驻语音流量日报',
     'previewRole': '身份组权限预览',
     'unbind': '管理员绑定与解除',
     'archive': '归档频道',
@@ -62,10 +68,11 @@ class AccessEditor {
     'content': '聊天与附件保留',
   };
   static const nodeActions = {
-    'nodeTraffic': '协调站流量与限流',
-    'community': '公益开房开关',
+    'nodeTraffic': '临时房间统计',
+    'community': '允许公益开房',
+    'communityLimits': '公益开房限制',
     'hostSecret': '修改私人开房密钥',
-    'serverPassword': '修改常驻服进入密码',
+    'serverPassword': '修改常驻服务器进入密码',
   };
   static const accountActions = {
     'policy': '游客与注册设置',
@@ -88,12 +95,63 @@ class AccessEditor {
           if (overview['health']?['bandwidth'] is Map) 'bandwidth': '出口带宽保护与告警',
           if (node.managementTools && overview['coordination'] is Map)
             for (final entry in nodeActions.entries)
-              if ((entry.key != 'community' ||
+              if ((!entry.key.startsWith('community') ||
                       overview['coordination']['available'] == true) &&
                   (entry.key != 'hostSecret' ||
                       overview['coordination']['public'] == true))
                 entry.key: entry.value,
         };
+  // Only list operations advertised by this server. Section changes recreate
+  // the form, so secrets and confirmations never carry over to another action.
+  static const categories = {
+    '常驻服务器设置': [
+      'overview',
+      'serverPassword',
+      'policy',
+      'unbind',
+      'issue',
+      'revoke',
+      'content',
+      'audit',
+    ],
+    '频道与权限': [
+      'access',
+      'group',
+      'assign',
+      'dropGroup',
+      'previewRole',
+      'archive',
+      'restore',
+      'ban',
+      'unban',
+    ],
+    '临时协调服务': ['nodeTraffic', 'hostSecret', 'community', 'communityLimits'],
+    '流量监控与带宽保护': ['bandwidth', 'traffic'],
+  };
+  Map<String, Map<String, String>> get sections {
+    if (personal) return {};
+    final allowed = options;
+    return {
+      for (final group in categories.entries)
+        if (group.value.any(allowed.containsKey))
+          group.key: {
+            for (final id in group.value)
+              if (allowed.containsKey(id)) id: allowed[id]!,
+          },
+    };
+  }
+
+  String get section =>
+      categories.entries.firstWhere((g) => g.value.contains(action)).key;
+  Map<String, String> get visibleOptions =>
+      personal ? options : sections[section]!;
+  String get sectionNote => switch (action) {
+    'nodeTraffic' || 'hostSecret' || 'community' || 'communityLimits' =>
+      overview['coordination']?['available'] == true
+          ? '同一协调站支持两种开房方式。私人开房用密钥，公益开房用签名凭据。访客只需邀请。'
+          : '协调站帮助临时房成员建立直连。语音、聊天和文件由成员直接传输。',
+    _ => '',
+  };
   bool get showTarget =>
       action == 'previewRole' ||
       editable &&
@@ -106,7 +164,7 @@ class AccessEditor {
       accountActions.containsKey(action) ||
       management.containsKey(action) ||
       nodeActions.containsKey(action);
-  String get title => personal ? node.accountTitle : '权限管理';
+  String get title => personal ? node.accountTitle : '服务器管理';
   static const flags = {
     'moderate': '管理成员 · 移动、禁言、踢出',
     'chat': '管理聊天 · 置顶、撤回',
@@ -169,7 +227,7 @@ class AccessEditor {
       if (info['available'] == true)
         '网页 ↑ ${show(total, "pages")} · 公益开房 ${total["created"] ?? 0} 次',
       '拒绝或限流 ${total["blocked"] ?? 0} 次 · STUN 限流 ${total["stunBlocked"] ?? 0} 次',
-      '仅统计信令正文、内置 STUN 和公益站网页响应正文。直连语音、聊天和附件不经过站点，不含协议开销。常驻语音请看语音流量日报。',
+      '统计信令、内置 STUN 和受限速的网页响应正文，不含协议开销。临时房语音、聊天和文件直连。常驻语音请看「流量监控与带宽保护」。',
       '最近 30 个运行日 · UTC · 每分钟保存',
       for (final d in days.reversed)
         if (d['signalIn'] != null ||
@@ -382,6 +440,8 @@ class AccessEditor {
         'overview' => snapshot,
         'traffic' => usage,
         'nodeTraffic' => nodeUsage,
+        'communityLimits' =>
+          '全站最多同时开放 ${overview["coordination"]["cap"]} 间公益房，每个公网 IP 同时最多 2 间，10 分钟内最多创建 6 次。\n每房最多 $temporaryRoomCapacity 人（含房主），最长 8 小时。房主独处 20 分钟后自动关闭。\n这些限制由服务端执行，不能在此修改。',
         'previewRole' => rolePreview(key),
         'unbind' => '暂无已绑定的管理员账号。',
         'archive' => '没有可归档的常驻频道。',
@@ -400,17 +460,17 @@ class AccessEditor {
       case 'hostSecret':
         fields.add(AccessField('adminKey', '重新输入服务器管理员密钥'));
         if (action == 'community') {
-          hint = '仅影响新建公益房。已开房和私人开房不受影响。每网络 2 间、10 分钟 6 次，全站 16 间。';
+          hint = '关闭后不再接受新的公益开房请求。已开的房间、私人开房和常驻服务器不受影响。';
           check(
             'enabled',
-            '允许使用 GitHub 凭据开公益房',
+            '允许使用有效的 .voxpass 凭据开房',
             overview['coordination']['enabled'] == true,
           );
         } else {
           final host = action == 'hostSecret';
           hint = host
-              ? '私人密钥用于自己的协调站。20～128 字节，不含空格。保存后原私人密钥失效，公益凭据不变。'
-              : '仅影响后续登录。已在线成员不会断开，其他设备需更新收藏密码。至少 12 个字符，最多 128 字节。';
+              ? '20～128 字节，不含空格。保存后原私人开房密钥失效。已开房间和常驻服务器进入密码不变。'
+              : '仅影响常驻服务器后续登录，临时开房不受影响。其他设备需更新收藏密码。至少 12 个字符，最多 128 字节。';
           fields.add(AccessField('secret', host ? '新私人开房密钥' : '新服务器进入密码'));
           fields.add(AccessField('repeat', '再次输入'));
         }

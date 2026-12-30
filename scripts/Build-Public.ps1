@@ -60,7 +60,7 @@ $win = [ordered]@{
 }
 foreach ($name in 'LICENSE','web/index.html','web/voxtower.js','nginx.conf','README.md'){ $win[$name]=$assets[$name] }
 Write-VoxTowerServerZip $win "$root\dist\VoxTower-Server-Windows-x64.zip"
-$webZip = "$root\dist\VoxTower-Web-V34.zip"
+$webZip = "$root\dist\VoxTower-Web-V35.zip"
 Compress-Archive -LiteralPath $assets['LICENSE'],$assets['web/voxtower.js'],$assets['web/index.html'] -DestinationPath $webZip -Force
 Write-Output "Web bundle: $webZip"
 

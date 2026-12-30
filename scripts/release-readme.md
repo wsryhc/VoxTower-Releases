@@ -1,11 +1,13 @@
 # VoxTower 客户端下载
 
-## V34 · 切网恢复与启动设置
+## V35 · 开房与服务器管理
 
-- Windows、Android 和网页共用常驻服会话恢复。手机从 Wi-Fi 切到移动网络后，同一会话可以接回原有频道。恢复凭据仅保存在内存。账号仍须通过密码验证，其他设备不会自动顶替。恢复后保持静音，需要讲话时手动开麦。
-- Windows 和 Android 在首页齿轮内设置「自动连接上次服务器」。先在 V34 成功登录一次并勾选记住密码。网页的开关在常驻服登录表单，只对同一浏览器、同一站点首页生效，带邀请或指定入口时不自动连。临时房不自动加入。
-- Windows 的「最小化到系统托盘」和「开机自动启动」分别设置。单击托盘图标恢复，右键可退出。点窗口关闭按钮仍会退出。开机启动在当前用户登录 Windows 后生效。三个开关默认都关闭。
-- 升级请直接覆盖安装。保留相同 Android 应用和安装证书，避免卸载或清数据。原生客户端以临时文件完成设置写入，并保留上一份可读的声音和启动设置，主文件损坏时尝试读取备用文件。收藏及受保护的密码仍在原有本机存储。
+- **可选更新源**　Windows 和 Android 在首页齿轮「启动设置与检查更新 → 客户端更新 → 更新源」选择「GitHub 官方源」或「GH-Proxy 镜像」。默认直连 GitHub，选择保存在本机。手动检查、启动检查和下载都使用所选来源。切换后点击「检查更新」即可。
+- **镜像说明**　镜像由第三方 [GH-Proxy](https://gh-proxy.com/docs/github-accelerator) 提供，下载域名为 gh-proxy.org。镜像可见请求 IP、客户端版本和公开文件名，不会收到服务器密码、邀请或开房密钥。两种来源都验证发布签名与安装包 SHA-256。镜像可能同步延迟或暂时不可用，可切回官方源重试。网页随站点部署更新，不通过镜像更新。
+- **加入与收藏**　Windows、Android 和网页统一使用「加入临时房」「添加服务器」和「服务器收藏」。访客只需邀请，不用填写开房密钥。
+- **Windows 临时开房**　本地模式默认仅限本机，可打开局域网开房。公网模式中，「自建协调站」使用私人开房密钥，「官方公益协调站 · WSRYHC」使用独立的签名凭据。切换时会清空私人密钥输入框。
+- **服务器管理**　原「权限管理」分为「常驻服务器设置」「频道与权限」「临时协调服务」「流量监控与带宽保护」。管理员可在「临时协调服务」查看临时房间统计。仅官方公益协调站显示公益开关与限制。
+- **站点升级**　已有 V34 核心的站点只需将 [VoxTower-Web-V35.zip](https://github.com/wsryhc/VoxTower-Releases/releases/download/v35/VoxTower-Web-V35.zip) 中的 voxtower.js 和 index.html 更新到网页目录。V33 及更早版本请先备份再使用完整部署包。
 
 VoxTower 是独立的语音聊天软件，支持常驻服务器和临时房。这里提供 Windows 和 Android 客户端、签名清单与版本说明。加入服务器需要向服主获取地址和凭据。
 
@@ -25,7 +27,7 @@ VoxTower 是独立的语音聊天软件，支持常驻服务器和临时房。�
 
 [自建指南](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/SELF-HOSTING.md) · [Linux x64](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) · [Windows Server x64](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip)
 
-可单独部署临时协调站，也可以运行带临时开房功能的常驻服。自建站使用自己的私人开房密钥。公益开房另需有效的签名凭据。访客只需房主分享的邀请。
+可单独部署临时协调站，也可以运行带临时开房功能的常驻服。「自建协调站」使用私人开房密钥。「官方公益协调站 · WSRYHC」使用有效的签名凭据。访客只需房主分享的邀请。
 
 ## 更新
 
@@ -33,7 +35,7 @@ VoxTower 是独立的语音聊天软件，支持常驻服务器和临时房。�
 
 只需下载一个 APK。不确定选哪个时可用通用包。V28 更新到 V29 会下载通用包，V29 起后续更新会自动匹配当前运行架构。
 
-从 V27 或更早版本升级时，请先手动下载一次。V28 起，可在首页点击「检查更新」，也可以开启启动检查和自动下载。客户端直连 GitHub，验证发布者签名与安装包哈希，安装前由你确认。无法连接 GitHub 时仍可正常加入语音。
+从 V27 或更早版本升级时，请先手动下载一次。V28 起，可在首页点击「检查更新」，也可以开启启动检查和自动下载。客户端默认直连 GitHub，V35 起可以手动选择镜像。客户端验证发布者签名与安装包哈希，安装前由你确认。无法连接 GitHub 时仍可正常加入语音。
 
 请在 [最新发布](https://github.com/wsryhc/VoxTower-Releases/releases/latest) 的 Assets 中选择对应平台的文件。[源码和构建方法](https://github.com/wsryhc/VoxTower-Releases) 见仓库首页。
 

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#171823">
   <meta name="referrer" content="no-referrer">
-  <title>VoxTower · 加入语音房</title>
+  <title>VoxTower · 加入临时房</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22128%22%20height%3D%22128%22%20viewBox%3D%220%200%20128%20128%22%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22violet%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23aca2ff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236755e9%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%3Crect%20width%3D%22128%22%20height%3D%22128%22%20rx%3D%2240%22%20fill%3D%22url(%23violet)%22%2F%3E%0A%3Cg%20transform%3D%22translate(0%200)%22%3E%3Cpath%20d%3D%22M20.5%2058.5a5.5%205.5%200%200%201%2011%200V69.5a5.5%205.5%200%200%201%20-11%200ZM39.5%2040.5a5.5%205.5%200%200%201%2011%200V87.5a5.5%205.5%200%200%201%20-11%200ZM58.5%2026.5a5.5%205.5%200%200%201%2011%200V101.5a5.5%205.5%200%200%201%20-11%200ZM77.5%2048.5a5.5%205.5%200%200%201%2011%200V79.5a5.5%205.5%200%200%201%20-11%200ZM96.5%2060.5a5.5%205.5%200%200%201%2011%200V67.5a5.5%205.5%200%200%201%20-11%200Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
   <style>
     :root{--bg:#101820;--panel:#192631;--line:#324653;--sub:#b1c5d3;--fg:#f4f8fc;--mint:#65e4c0}
@@ -410,6 +410,11 @@
     .category{padding:12px 8px 4px;font-weight:700}
     #access-panel .row,#channel-password .row{gap:10px;justify-content:flex-end}
     #access-error{color:#ff929c}
+    #management-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+    #management-sections button{font-size:13px;line-height:1.4;min-height:42px;padding:8px 4px;white-space:normal}
+    #management-sections button:last-child:nth-child(odd){grid-column:1/-1}
+    #management-sections button[aria-pressed=true]{background:#353150;color:#e3deff;box-shadow:inset 0 0 0 1px #8679d9}
+    #access-panel select{width:100%;min-width:0}
     #access-panel,#channel-password,#channel-layout{width:min(420px,94vw);max-height:90dvh;overflow:auto;padding:22px;background:var(--card);color:var(--fg);border:1px solid #37394e;border-radius:20px}
     #channel-layout .row{justify-content:space-between;margin-bottom:15px}
     #access-panel select,#access-panel input:not([type=checkbox]),#account-mode,#channel-password input,#channel-layout select,#channel-layout input{display:block;width:100%;padding:11px;margin:6px 0 15px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;font-size:15px}
@@ -437,11 +442,11 @@
         VoxTower
       </div>
 
-      <nav><button id="new-server">连接服务器</button><button id="new-room">加入临时房</button></nav>
-      <h3>我的收藏</h3>
+      <nav><button id="new-server">添加服务器</button><button id="new-room">加入临时房</button></nav>
+      <h3>服务器收藏</h3>
       <div id="favorites"></div>
       <small id="book-error" role="alert" hidden></small>
-      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V34</small></div></div>
+      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V35</small></div></div>
     </aside>
     <div class="chat">
       <header class="row"><button id="menu" class="mobile secondary" aria-label="服务器与收藏">☰</button><h2>聊天</h2><small>●　未连接</small></header>
@@ -474,21 +479,21 @@
         </svg>
         <h1>还没有连接服务器</h1>
         <p>选择收藏的服务器，或用邀请链接加入临时房。</p>
-        <div class="row"><button id="open-server"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M4 3h16q1 0 1 1v5q0 1-1 1H4q-1 0-1-1V4q0-1 1-1ZM4 14h16q1 0 1 1v5q0 1-1 1H4q-1 0-1-1v-5q0-1 1-1ZM7 6.5h.1M7 17.5h.1"/></svg><span>常驻服务器<small>使用地址和密码连接</small></span></button><button class="secondary" id="open-room"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-2 2M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l2-2"/></svg><span>加入房间<small>粘贴临时邀请链接</small></span></button></div>
-        <button class="mobile" id="open-favorites">☆ 我的收藏</button>
+        <div class="row"><button id="open-server"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M4 3h16q1 0 1 1v5q0 1-1 1H4q-1 0-1-1V4q0-1 1-1ZM4 14h16q1 0 1 1v5q0 1-1 1H4q-1 0-1-1v-5q0-1 1-1ZM7 6.5h.1M7 17.5h.1"/></svg><span>常驻服务器<small>使用地址和密码连接</small></span></button><button class="secondary" id="open-room"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-2 2M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l2-2"/></svg><span>加入临时房<small>粘贴临时邀请链接</small></span></button></div>
+        <button class="mobile" id="open-favorites">☆ 服务器收藏</button>
       </div>
       <div class="idle row"><span>＋　连接后即可发送消息</span><span>➤</span></div>
     </div>
   </section>
   <div id="lobby" hidden>
     <section class="card" role="dialog" aria-modal="true" aria-labelledby="entry-title">
-      <div class="row"><h2 id="entry-title">加入语音房</h2><span class="build">Web V34</span><button id="dismiss" aria-label="关闭">×</button></div>
-      <div id="kinds"><button type="button" id="temporary" aria-pressed="true">临时房</button><button type="button" id="permanent" aria-pressed="false">常驻服务器</button></div>
+      <div class="row"><h2 id="entry-title">加入临时房</h2><span class="build">Web V35</span><button id="dismiss" aria-label="关闭">×</button></div>
+      <div id="kinds"><button type="button" id="temporary" aria-pressed="true">加入临时房</button><button type="button" id="permanent" aria-pressed="false">常驻服务器</button></div>
       <form id="entry" autocomplete="off">
         <label class="field">你的昵称<input id="nick" placeholder="输入昵称" maxlength="48" required></label>
         <div id="station-form" hidden>
           <label class="field">服务器地址<input id="server" inputmode="url" spellcheck="false" autocapitalize="none" placeholder="https://voice.example.com"></label>
-          <div class="row"><select id="saved" aria-label="我的服务器"></select><button id="star" type="button" class="secondary">收藏</button></div>
+          <div class="row"><select id="saved" aria-label="服务器收藏"></select><button id="star" type="button" class="secondary">收藏</button></div>
           <div id="secrets">
             <label class="field">登录方式 · 昵称即用户名<select id="account-mode"><option value="guest">游客昵称</option><option value="login">账号登录</option><option value="register">注册账号</option><option value="recover">找回密码</option></select></label>
             <label class="field" id="account-field" hidden><span id="secret-title">个人密码 · 至少 8 个字符</span><input type="password" id="account-secret" autocomplete="off"></label>
@@ -503,7 +508,7 @@
         </div>
         <label id="invite-label" class="field">完整邀请链接<input id="link" type="text" inputmode="url" spellcheck="false" autocapitalize="none" placeholder="粘贴房主分享的链接" required></label>
         <small id="site">请使用 Windows 桌面版创建的邀请。</small>
-        <button type="button" id="sponsor-invite" class="secondary" hidden>使用 WSRYHC 公益站邀请码</button>
+        <button type="button" id="sponsor-invite" class="secondary" hidden>使用官方公益协调站邀请码</button>
         <button type="button" id="preview-room" class="secondary" hidden>查看房间预览</button>
         <small id="preview-info" role="status" style="white-space:pre-line;overflow-wrap:anywhere;color:#bdb5ff" hidden></small>
         <button type="button" id="probe" class="secondary" hidden>检测公网连接</button>
@@ -559,7 +564,7 @@
   </section>
 </main>
 <dialog id="access-panel" aria-labelledby="access-title">
-  <h3 id="access-title">权限管理</h3><div id="access-fields"></div><p id="access-error" role="alert" hidden></p>
+  <h3 id="access-title">服务器管理</h3><div id="access-fields"></div><p id="access-error" role="alert" hidden></p>
   <div class="row"><button id="access-close" class="secondary">关闭</button><button id="access-save">保存</button></div>
 </dialog>
 <dialog id="channel-password" aria-labelledby="unlock-title"><h3 id="unlock-title">进入频道</h3>

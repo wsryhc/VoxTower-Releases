@@ -9,6 +9,28 @@ import 'package:voxtower/updates.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test(
+    'changing update source saves locally without enabling downloads',
+    () async {
+      final options = CallOptions();
+      String saved = '';
+      final manager = ReleaseManager(options, () async {
+        saved = options.encode();
+      });
+      addTearDown(manager.dispose);
+      await manager.changeSource(true);
+      expect((CallOptions()..read(saved)).updateMirror, isTrue);
+      expect(manager.automatic, isFalse);
+      expect(options.autoFetch, isFalse);
+      manager.busy = true;
+      await manager.changeSource(false);
+      expect(options.updateMirror, isTrue);
+      manager.busy = false;
+      await manager.changeSource(false);
+      expect((CallOptions()..read(saved)).updateMirror, isFalse);
+    },
+  );
+
   test('V33 preferences survive opting into startup features', () async {
     final options = CallOptions()
       ..read(
