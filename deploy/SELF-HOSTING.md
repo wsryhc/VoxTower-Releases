@@ -1,5 +1,24 @@
 # VoxTower V35 自建指南
 
+## 选择部署方式
+
+[Linux x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) · [Windows Server x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip) · [客户端](https://github.com/wsryhc/VoxTower-Releases/releases/latest)
+
+两个压缩包都带网页、Nginx 配置和本指南。只下载服务器对应的一个包，部署在自己控制的机器上。自建协调站自动生成私人开房密钥，无需公益开房凭据。已有站点请先查看[升级说明](#v35-升级和带宽保护)。
+
+| 你想实现的功能 | 选用模式 | 公网端口 |
+| --- | --- | --- |
+| Windows 房主临时开房，把邀请发给朋友 | Temporary 协调站 | TCP 443、UDP 3478 |
+| 固定地址、频道、账号、权限、消息及语音分发，也可开临时房 | Station 常驻服 | TCP 443、UDP 3478、UDP 18988 |
+
+临时房最多 5 人（含房主），待审批和短时重连保留位计入上限。V35 客户端可连接旧四人站。公网五人房需要升级协调站核心，本机及局域网模式需要升级房主的 Windows 客户端和随附核心。常驻服上限仍为 20 人。
+
+临时协调站负责网页、邀请、连接协商和 STUN。语音、聊天和文件在成员间直连，成员可能互相看到网络地址。建立连接后还有心跳和重连流量。这里不提供 TURN 音频中继，严格 NAT 或封锁 UDP 的网络可能无法直连。常驻频道由服务器转发语音，上传带宽消耗会随发言人数和听众增加。需要两种功能时只装 Station。
+
+**首次安装**　[准备域名和网络](#1-准备域名和网络) → [Linux 与宝塔](#2-linux-x86_64-和宝塔) 或 [Windows Server](#3-windows-server-x64) → [配置反向代理并验收](#4-接通-nginx-并验收)
+
+**日常维护**　[备份与恢复](#备份验证与恢复) · [旧站升级](#5-旧站升级和恢复) · [托管许可](#自建服务器可以收费吗)
+
 ## 协调服务与开房权限
 
 一个核心可以同时提供常驻服务器和临时协调服务。公益开房和私人开房共用协调服务，分别使用签名凭据和私人开房密钥，无需另装一套程序。只有官方公益协调站提供「允许公益开房」及「公益开房限制」。自建协调站请使用「公网开房 → 自建协调站」。只部署临时协调服务时没有常驻管理面板。
@@ -50,19 +69,6 @@ $root = Join-Path $env:LOCALAPPDATA 'VoxTower-Server\voice.example.com'
 ```
 
 将示例域名换为自己的域名。还需另存站点 host.key 和启动参数。确认新目录无误后，停服并将原 station 目录改名留存，再将 restored 改名为 station，按原方式启动。
-
-[Linux x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) · [Windows Server x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip) · [客户端](https://github.com/wsryhc/VoxTower-Releases/releases/latest)
-
-两个压缩包都带网页、Nginx 配置和本指南。只下载服务器对应的一个包，部署在自己控制的机器上。自建协调站自动生成私人开房密钥，无需公益开房凭据。已有站点请直接看第 5 节。
-
-| 你想实现的功能 | 选用模式 | 公网端口 |
-| --- | --- | --- |
-| Windows 房主临时开房，把邀请发给朋友 | Temporary 协调站 | TCP 443、UDP 3478 |
-| 固定地址、频道、账号、权限、消息及语音分发，也可开临时房 | Station 常驻服 | TCP 443、UDP 3478、UDP 18988 |
-
-临时房最多 5 人（含房主），待审批和短时重连保留位计入上限。V35 客户端可连接旧四人站。公网五人房需要升级协调站核心，本机及局域网模式需要升级房主的 Windows 客户端和随附核心。常驻服上限仍为 20 人。
-
-临时协调站负责网页、邀请、连接协商和 STUN。语音、聊天和文件在成员间直连，成员可能互相看到网络地址。建立连接后还有心跳和重连流量。这里不提供 TURN 音频中继，严格 NAT 或封锁 UDP 的网络可能无法直连。常驻频道由服务器转发语音，上传带宽消耗会随发言人数和听众增加。需要两种功能时只装 Station。
 
 ## 自建服务器可以收费吗？
 

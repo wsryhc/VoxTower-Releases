@@ -1,6 +1,10 @@
-# VoxTower V33 插件开发教程
+# VoxTower 插件开发教程
 
-[下载教程与示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/download/v33/VoxTower-Plugin-Examples.zip) · [下载客户端](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v33)
+用一个 `.voxpack` 文件给小队分享主题、语言、提示音、频道音效或快捷回复。Windows 和 Android 可以直接安装。网页端仅支持临时导入频道音效。
+
+[下载教程与示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Plugin-Examples.zip) · [下载客户端](https://github.com/wsryhc/VoxTower-Releases/releases/latest)
+
+[文件格式](#平台和文件格式) · [安装与移除](#安装试用和移除) · [五种示例](#五种可编辑示例) · [制作音效包](#把自己的-wav-制作成插件) · [发布前检查](#发布前检查)
 
 ## 第一次制作，先试快捷回复
 

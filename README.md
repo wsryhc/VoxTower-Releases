@@ -1,72 +1,69 @@
-# <img src="apps/client/assets/voxtower.png" width="44" alt=""> VoxTower
+<p align="center">
+  <img src="docs/images/voxtower.webp" width="100%" alt="VoxTower — 和朋友一起，随时开麦。支持 Windows、Android 和 Web。">
+</p>
 
-VoxTower 是面向游戏小队和朋友群的语音聊天软件。Windows 可以开临时房，Windows、Android 和浏览器都可以凭邀请加入。想保留频道、账号和聊天记录时，可以在自己的 Linux 或 Windows 服务器上运行常驻服。
+<p align="center">
+  <strong>VoxTower · 和朋友跨平台语音组队</strong><br>
+  用 Windows 开临时房，朋友用手机或浏览器就能加入。想保留频道和消息，可以自建常驻服。
+</p>
 
-**[下载最新版](https://github.com/wsryhc/VoxTower-Releases/releases/latest)** · [自建服务器](deploy/SELF-HOSTING.md) · [制作插件](plugins/README.md) · [使用指南](GUIDE.md) · [使用许可](LICENSE)
+<p align="center">
+  <a href="https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Setup-x64.exe"><strong>Windows 下载</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-arm64-v8a.apk"><strong>Android 下载</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://voice.wsryhc.top/"><strong>网页版 ↗</strong></a>
+</p>
 
-> **允许自建服务器收费托管。** 个人和企业均可出租自建常驻服、按月收费，并就带宽、存储、部署和运维获得合理利润。不得倒卖软件、对原有功能收费或转售官方公益资源。其他商业用途须另获书面授权。详见[使用许可第三、四条](LICENSE)。
+<p align="center">
+  <a href="GUIDE.md">指南</a> ·
+  <a href="deploy/SELF-HOSTING.md">自建服务器</a> ·
+  <a href="plugins/README.md">插件</a> ·
+  <a href="https://github.com/wsryhc/VoxTower-Releases/releases">版本记录</a> ·
+  <a href="LICENSE">许可</a>
+</p>
 
-## [V35 更新](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v35)
+## 第一次使用
 
-- **可选更新源**　Windows 和 Android 在首页齿轮「启动设置与检查更新 → 客户端更新 → 更新源」选择「GitHub 官方源」或「GH-Proxy 镜像」。默认直连 GitHub，选择保存在本机。手动检查、启动检查和下载都使用所选来源。切换后点击「检查更新」即可。
-- **镜像说明**　镜像由第三方 [GH-Proxy](https://gh-proxy.com/docs/github-accelerator) 提供，下载域名为 gh-proxy.org。镜像可见请求 IP、客户端版本和公开文件名，不会收到服务器密码、邀请或开房密钥。两种来源都验证发布签名与安装包 SHA-256。镜像可能同步延迟或暂时不可用，可切回官方源重试。网页随站点部署更新，不通过镜像更新。
-- **加入与收藏**　Windows、Android 和网页统一使用「加入临时房」「添加服务器」和「服务器收藏」。访客只需邀请，不用填写开房密钥。
-- **Windows 临时开房**　本地模式默认仅限本机，可打开局域网开房。公网模式中，「自建协调站」使用私人开房密钥，「官方公益协调站 · WSRYHC」使用独立的签名凭据。切换时会清空私人密钥输入框。
-- **服务器管理**　原「权限管理」分为「常驻服务器设置」「频道与权限」「临时协调服务」「流量监控与带宽保护」。管理员可在「临时协调服务」查看临时房间统计。仅官方公益协调站显示公益开关与限制。
-- **站点升级**　已有 V34 核心的站点只需将 [VoxTower-Web-V35.zip](https://github.com/wsryhc/VoxTower-Releases/releases/download/v35/VoxTower-Web-V35.zip) 中的 voxtower.js 和 index.html 更新到网页目录。V33 及更早版本请先备份再使用完整部署包。
+- **加入朋友的房间**　用浏览器打开公网邀请链接，或在客户端点「加入临时房」粘贴完整链接。输入昵称，等房主批准。访客无需开房密钥。
+- **临时组队**　在 Windows 上点「临时开房」。同一网络下打开「局域网开房」。跨网选「公网开房」，使用[官方公益凭据](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/WSRYHC.voxpass)或自建协调站的私人开房密钥。
+- **加入常驻服**　点「常驻服务器」，填写地址、昵称和进入密码。收藏后下次可以直接连接。还没有服务器？[查看自建指南](deploy/SELF-HOSTING.md)。
 
-## [V34 更新](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v34)
+临时房最多 **5 人（含房主）**，房主退出即解散。语音、文字和文件在成员之间直传，成员可能看到彼此的网络地址。网络限制导致无法直连时，可改用常驻服务器。常驻服支持 **20 人在线**，由服务器转发语音，保留频道、账号和最近消息。
 
-- **切网恢复**　手机在 Wi-Fi 和移动网络间切换时可以接回原来的常驻频道，无需顶替登录。恢复后保持静音，请手动开麦。
-- **启动设置**　可自动连接上次的常驻服。Windows 还可最小化到托盘、登录系统后自动启动。三个选项默认关闭。
-- **站点管理**　支持备份、校验和恢复。出口带宽保护默认关闭，可选择 3 Mbps 预设或自定义，并在持续高负载时提醒管理员。
+## 通话和聊天
 
-切网恢复需要同时更新客户端和服务端。已有站点请先备份，再升级完整部署包。详见[自建指南](deploy/SELF-HOSTING.md)。
+| 频道聊天 | 本地 AI 降噪 |
+| :--- | :--- |
+| [![组队文字频道、语音成员和聊天记录](docs/images/chat.webp)](docs/images/chat.webp) | [![麦克风增益、语音感应和本地 AI 降噪设置](docs/images/voice.webp)](docs/images/voice.webp) |
+| 在语音频道里聊天，同时发图片、传小文件、回复消息或 @ 队友。每个人的音量和静音选择都可以单独保存。 | 自动模式会先评估设备性能。键盘声太明显时，可以调高语音感应门限，或在 Windows 上设置全局按住说话快捷键。 |
 
-## V33 更新
+以上为网页端示例会话，点击图片可查看原图。另有 [手机浏览器界面](docs/images/phone.webp) 和 [服务器管理面板](docs/images/manage.webp)。
 
-- **Windows 安装程序**支持选择目录、创建快捷方式和从系统设置卸载。安装版后续更新使用 EXE，便携版和旧版更新继续使用 ZIP。
-- **手机导航**左上角打开频道或临时房信息，右上角打开成员列表。平板在空间允许时直接显示频道。
-- **进出记录**在聊天顶部显示最新动态，点击查看本次连接的最近 100 条。记录成员加入、离开和可见语音频道切换，离开后清空，不影响聊天未读数。
+- **切换网络**　常驻通话中从 Wi-Fi 切到移动网络，可接回原频道。恢复后保持静音，准备好再开麦。
+- **边玩边聊**　Windows 支持最小化到系统托盘、全局麦克风和扬声器快捷键，也能分享指定应用的声音。
+- **管理小队**　服主可以设置频道权限、分配身份组、查看流量和备份数据。小带宽站点可选 3 Mbps 预设或自定义出口带宽。
+- **自定义客户端**　Windows 和 Android 可安装主题、语言、提示音、频道音效和快捷回复包。[插件开发教程](plugins/README.md) · [下载示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Plugin-Examples.zip)
 
-## 房间与部署
+## 下载与部署
 
-[查看三端功能入口和各项管理操作](GUIDE.md#从哪里开房和管理服务器)。
-
-- 临时房最多 **5 人（含房主）**，常驻服最多 20 人。五人直连时，每位发言者最多向其他四人各发一份音频。使用旧协调站时上限仍为 4 人。
-- Windows、Android 和网页版统一使用紫色渐变底的白色声波标志。
-- Linux 标准安装启用开机自启。运行 `systemctl is-enabled voxtower.service` 可查看设置。详见[自建与升级指南](deploy/SELF-HOSTING.md)。
-
-## 客户端下载
-
-| 平台 | 安装方式 |
+| 平台 | 选择安装包 |
 | --- | --- |
-| [Windows x64 下载 EXE 安装程序](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Setup-x64.exe) | 推荐。可选安装目录，从开始菜单或桌面快捷方式启动。 |
-| [Windows x64 便携 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Windows.zip) | 解压到新目录，退出旧客户端，运行 Start-Local.cmd。 |
-| [Android ARM64 下载](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-arm64-v8a.apk) | 大部分较新的安卓手机首选。 |
-| [Android ARMv7 下载](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-armeabi-v7a.apk) | 32 位 ARM 系统。 |
-| [Android x86_64 下载](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-x86_64.apk) | 适合 x86_64 模拟器或对应设备。 |
-| [Android 通用 APK](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android.apk) | 在手机上打开 APK，按系统提示安装。测试版沿用旧版的本地调试签名证书。遇到签名冲突时请先联系发布者，避免卸载丢失数据。 |
-| 网页端 | 访问所加入的 VoxTower 站点即可。 |
+| Windows x64 | [EXE 安装程序](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Setup-x64.exe) 可选安装目录。使用 [便携 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Windows.zip) 时，解压到新目录并运行 `Start-Local.cmd`。 |
+| Android | 多数手机选 [ARM64](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-arm64-v8a.apk)，不确定选 [通用 APK](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android.apk)。另有 [ARMv7](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-armeabi-v7a.apk) 和 [x86_64](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-x86_64.apk)。 |
+| 浏览器 | [打开网页版](https://voice.wsryhc.top/) 或直接访问朋友分享的站点。网页由站点管理员更新。 |
+| 自建服务端 | [Linux x64 / 宝塔](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) · [Windows Server x64](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip) · [安装、升级与恢复](deploy/SELF-HOSTING.md) |
 
-Windows 和 Android 客户端可以通过 GitHub 或手动选择的镜像检查更新。网页由站点提供，随站点部署更新。请从发布页的附件下载可执行版本。V31 及更早的发布标签创建于源码合并之前，这些标签下的 Source code 压缩包只有说明文件。[V31 源码快照](https://github.com/wsryhc/VoxTower-Releases/tree/c6ec2353b8ee43a4420c0a7222e2bc82b42d5dd1) 单独保留。从 V32 起，每次发布标签都包含对应源码。
+> **已有用户请覆盖升级。** Android 请勿卸载或清除数据。Windows 安装程序尚无 Authenticode 签名，系统可能提示未知发布者。请从 [GitHub Releases](https://github.com/wsryhc/VoxTower-Releases/releases/latest) 的 **Assets** 下载安装包，源码压缩包中没有可执行程序。
 
-## 怎么选房间
+[查看 V35 更新说明](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v35) · [配置下载镜像](GUIDE.md#切换更新源) · [查看版本记录](GUIDE.md#版本记录)
 
-| 使用场景 | 做法 | 语音传输 |
-| --- | --- | --- |
-| 临时组队 | Windows 开房，朋友打开邀请链接 | 成员间直连，严格 NAT 下可能失败，成员可能看到对方的网络地址 |
-| 长期使用 | 自建常驻服，用地址、昵称和站点密码加入 | 服务端转发，带宽需求随发言者和听众人数增加 |
+## 源码与开发
 
-[Linux x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) 和 [Windows Server x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip) 均可选择只开临时协调站，或同时提供常驻频道和临时开房。自建协调站使用自己的私人开房密钥。
+[Flutter / Dart 客户端](apps/client) · [Go 服务端](server/core) · [信令协议](contracts/signaling.md) · [开发路线图](ROADMAP.md) · [构建与发布](RELEASE.md)
 
-## 插件和源码
-
-- [插件教程与示例](plugins/README.md) 支持主题、语言、提示语音、频道音效和快捷回复。也可以直接[下载示例包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Plugin-Examples.zip)。
-- [客户端](apps/client) 使用 Flutter 和 Dart。[Go 服务端](server/core) 负责协调、频道管理和常驻语音转发。参见[信令协议](contracts/signaling.md)和[功能进度](ROADMAP.md)。
-- [部署指南](deploy/SELF-HOSTING.md) 涵盖新装、升级与备份。已有站点升级前请先备份配置和数据。
-
-### 从源码运行
+<details>
+<summary><strong>从源码运行 VoxTower</strong></summary>
 
 准备 Flutter 3.38.3、Dart 3.10.1 和 Go 1.24 或兼容版本。Windows 桌面构建还需要 Visual Studio C++ 构建工具和 Windows SDK。构建 Android 时准备好 Android SDK 与兼容的 JDK。
 
@@ -90,6 +87,10 @@ go build .
 各平台的图标资源已包含在源码中。需要调整标志时，可安装 Node.js 和 sharp 后运行 `node scripts/build-icons.cjs` 统一生成 Windows、Android 和网页图标。
 
 开发和自建不需要官方发布私钥。提交问题时请删去邀请链接、IP、账号、密码、密钥和真实站点的配置。自行分发修改版请显著标注变更，配置独立的签名与更新来源。
+
+V31 及更早版本的发布标签只包含说明文件，可单独查看 [V31 源码快照](https://github.com/wsryhc/VoxTower-Releases/tree/c6ec2353b8ee43a4420c0a7222e2bc82b42d5dd1)。从 V32 起，每次发布标签都包含对应源码。
+
+</details>
 
 ## 许可范围
 
