@@ -68,6 +68,8 @@ class CallOptions {
   bool adaptive = false;
   bool githubUpdates = false;
   bool autoFetch = false;
+  bool autoConnect = false, tray = false;
+  String lastStation = '';
   List<String> pads = List.filled(4, '');
   int threshold = -46;
   int noise = 0;
@@ -99,6 +101,9 @@ class CallOptions {
     volume = bounded('volume', 100, AudioMix.maxVolume);
     padVolume = bounded('padVolume', 35, 100);
     adaptive = m['adaptive'] == true;
+    autoConnect = m['autoConnect'] == true;
+    tray = m['tray'] == true;
+    lastStation = text('lastStation');
     githubUpdates = m['githubUpdates'] == true;
     autoFetch = githubUpdates && m['autoFetch'] == true;
     pads = List.generate(4, (i) => text('pad$i'));
@@ -140,6 +145,9 @@ class CallOptions {
   String encode() => jsonEncode({
     'adaptive': adaptive,
     'githubUpdates': githubUpdates,
+    'autoConnect': autoConnect,
+    'lastStation': lastStation,
+    'tray': tray,
     'autoFetch': autoFetch,
     for (int i = 0; i < 4; i++) 'pad$i': pads[i],
     'gain': gain,

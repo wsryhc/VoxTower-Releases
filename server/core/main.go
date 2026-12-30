@@ -26,7 +26,28 @@ func main() {
 	web := flag.String("web", "", "optional directory containing Flutter web build")
 	origin := flag.String("origin", "", "external browser origin behind HTTPS proxy, e.g. https://voice.example")
 	stun := flag.String("stun", "", "optional self-hosted STUN URI (stun:host:port)")
+	backup := flag.String("backup", "", "offline station backup to a new private ZIP")
+	restore := flag.String("restore", "", "restore a private ZIP to a new -station-dir")
+	verify := flag.String("verify-backup", "", "verify a backup in isolation")
 	flag.Parse()
+	if *backup != "" || *restore != "" || *verify != "" {
+		var err error
+		switch {
+		case *backup != "" && *restore == "" && *verify == "":
+			err = backupStation(*stationDir, *backup)
+		case *restore != "" && *stationDir != "" && *backup == "" && *verify == "":
+			err = restoreStation(*restore, *stationDir)
+		case *verify != "" && *restore == "" && *backup == "":
+			err = restoreStation(*verify, "")
+		default:
+			log.Fatal("choose backup, verify-backup, or restore with a new station-dir")
+		}
+		if err != nil {
+			log.Fatal(err)
+		}
+		log.Print("Station backup operation completed and verified")
+		return
+	}
 	if *initKey {
 		if err := initHostKey(*keyFile); err != nil {
 			log.Fatal(err)

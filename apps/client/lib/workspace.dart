@@ -399,7 +399,7 @@ class ChatHome extends StatelessWidget {
               nickname.isEmpty ? '本机用户' : nickname,
               overflow: TextOverflow.ellipsis,
             ),
-            subtitle: const Text('未连接  ·  V33', style: TextStyle(color: soft)),
+            subtitle: const Text('未连接  ·  V34', style: TextStyle(color: soft)),
           ),
         ],
       ),
@@ -456,8 +456,8 @@ class ChatHome extends StatelessWidget {
                         ),
                         if (updates != null)
                           IconButton(
-                            icon: const Icon(Icons.system_update_alt_rounded),
-                            tooltip: '检查更新',
+                            icon: const Icon(Icons.settings_outlined),
+                            tooltip: '启动设置与检查更新',
                             onPressed: updates,
                           ),
                         IconButton(

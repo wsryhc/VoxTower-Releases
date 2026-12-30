@@ -78,7 +78,27 @@ void main() {
       expect(second.options.input, 'USB');
       expect(second.options.gain, 250);
       expect(second.options.volume, 150);
-      expect(await dir.list().length, 1);
+      expect(await dir.list().length, 2);
+      second.options
+        ..autoConnect = true
+        ..lastStation = 'https://voice.invalid'
+        ..tray = true;
+      await second.save();
+      final after = VoiceStore(directory: dir);
+      await after.load();
+      expect(after.options.autoConnect, isTrue);
+      expect(after.options.tray, isTrue);
+      expect(after.options.lastStation, 'https://voice.invalid');
+      expect(after.options.input, 'USB');
+      expect(after.options.volume, 150);
+      await File('${dir.path}/voice-settings.json').writeAsString('{');
+      final fallback = VoiceStore(directory: dir);
+      await fallback.load();
+      expect(fallback.recovered, isTrue);
+      expect(fallback.options.input, 'USB');
+      expect(fallback.options.gain, 250);
+      expect(fallback.options.volume, 150);
+      await File('${dir.path}/voice-settings.json.bak').delete();
       await File('${dir.path}/voice-settings.json').delete();
       await dir.delete();
     },

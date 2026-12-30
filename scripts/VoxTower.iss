@@ -39,3 +39,16 @@ Name: "{userdesktop}\VoxTower"; Filename: "{app}\client\voxtower.exe"; Parameter
 
 [Run]
 Filename: "{app}\client\voxtower.exe"; Parameters: "--local-core"; WorkingDir: "{app}\client"; Description: "{cm:LaunchProgram,VoxTower}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Value, Key: String;
+begin
+  if CurUninstallStep = usUninstall then begin
+    Key := 'Software\Microsoft\Windows\CurrentVersion\Run';
+    if RegQueryStringValue(HKCU, Key, 'VoxTower', Value) and
+       (CompareText(Value, ExpandConstant('"{app}\client\voxtower.exe" --local-core')) = 0) then
+      RegDeleteValue(HKCU, Key, 'VoxTower');
+  end;
+end;

@@ -387,6 +387,11 @@ class Session {
     if (ended || phase != Phase.active) return;
     if (station != null) {
       station!.checkNetwork(changed: changed);
+    } else if (changed &&
+        !recovering &&
+        _recoveryKey != null &&
+        _socket != null) {
+      _lost(_socket);
     } else if (recovering && _socket == null && _retryTimer?.isActive == true) {
       _retryTimer!.cancel();
       unawaited(_openSocket());

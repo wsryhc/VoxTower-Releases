@@ -46,7 +46,8 @@ type stationMessage struct {
 	Expires    int64  `json:"expires,omitempty"`
 }
 type archive struct {
-	Cursors map[string]map[string]int64 `json:"cursors,omitempty"`
+	BandwidthKbps int                         `json:"bandwidthKbps,omitempty"`
+	Cursors       map[string]map[string]int64 `json:"cursors,omitempty"`
 	control
 	Topics      map[string]string `json:"topics,omitempty"`
 	LinkedText  map[string]string `json:"linkedText,omitempty"`
@@ -68,6 +69,8 @@ type station struct {
 	slots            chan struct{}
 }
 type stationClient struct {
+	guard                         *egressGuard
+	handoff                       string
 	localQuiet                    bool
 	staging                       *pendingUpload
 	syncRead                      bool
@@ -87,6 +90,8 @@ type stationClient struct {
 	links                         map[string]*webrtc.PeerConnection
 }
 type instruction struct {
+	BandwidthKbps                                                                                  *int
+	Handoff                                                                                        string
 	Resume                                                                                         string
 	Managers                                                                                       []string
 	Offset, Size                                                                                   int
@@ -276,6 +281,9 @@ func (p *stationClient) write() {
 			if p.conn.WriteMessage(websocket.TextMessage, buf) != nil {
 				return
 			}
+			if p.guard != nil {
+				p.guard.sockets.Add(int64(len(buf)))
+			}
 		case <-timer.C:
 			if ping() != nil {
 				return
@@ -319,6 +327,9 @@ func (s *station) serve(origin string) http.HandlerFunc {
 			return
 		}
 		p := &stationClient{conn: ws, out: make(chan []byte, 48), terminal: make(chan []byte, 1), links: map[string]*webrtc.PeerConnection{}}
+		if s.coordinator != nil {
+			p.guard = &s.coordinator.guard
+		}
 		defer ws.Close()
 		ws.SetReadLimit(2048)
 		ws.SetReadDeadline(time.Now().Add(10 * time.Second))
@@ -377,7 +388,7 @@ func (s *station) serve(origin string) http.HandlerFunc {
 			p.abortUpload()
 			close(p.out)
 		}()
-		refresh := func() { ws.SetReadDeadline(time.Now().Add(55 * time.Second)) }
+		refresh := func() { ws.SetReadDeadline(time.Now().Add(36 * time.Second)) }
 		ws.SetPongHandler(func(string) error {
 			if t := p.ping.Swap(0); t > 0 {
 				p.rtt.Store(max(1, time.Now().UnixMilli()-t))
@@ -407,6 +418,22 @@ func (s *station) serve(origin string) http.HandlerFunc {
 			}
 			if n > 64 || large > 3 {
 				return
+			}
+			if cmd.Type == "download" && p.guard != nil && p.guard.limit.Load() > 0 {
+				// V26+ peers request one 48 KiB block at a time. Pace before
+				// the station mutex; the socket writer can keep sending control frames.
+				if cmd.Mode != "part" {
+					p.send(frame{"type": "warning", "error": "带宽保护已开启，请使用支持分块下载的新版客户端。"})
+					continue
+				}
+				delay, ok := p.guard.reserve(time.Now(), blockSize*4/3+256, 4*time.Second)
+				if !ok {
+					p.send(frame{"type": "part", "id": shortID(cmd.ID), "error": "当前带宽优先用于语音，请稍后重试下载。"})
+					continue
+				}
+				if delay > 0 {
+					time.Sleep(delay)
+				}
 			}
 			if cmd.Type == "account" {
 				result := s.accountCommand(p, cmd)

@@ -21,23 +21,32 @@ type webBudget struct {
 }
 type pacedPage struct {
 	http.ResponseWriter
-	req   *http.Request
-	pool  *webBudget
-	meter *nodeMeter
+	req     *http.Request
+	pool    *webBudget
+	meter   *nodeMeter
+	guard   *egressGuard
+	sponsor bool
 }
 
 func (w *pacedPage) Write(b []byte) (int, error) {
 	total := 0
 	for len(b) > 0 {
 		size := min(len(b), 8192)
-		w.pool.Lock()
-		now := time.Now()
-		if w.pool.next.Before(now) {
-			w.pool.next = now
+		var delay time.Duration
+		if w.sponsor {
+			w.pool.Lock()
+			now := time.Now()
+			if w.pool.next.Before(now) {
+				w.pool.next = now
+			}
+			delay = w.pool.next.Sub(now)
+			w.pool.next = w.pool.next.Add(time.Duration(size) * time.Second / pageRate)
+			w.pool.Unlock()
 		}
-		delay := w.pool.next.Sub(now)
-		w.pool.next = w.pool.next.Add(time.Duration(size) * time.Second / pageRate)
-		w.pool.Unlock()
+		if w.guard != nil {
+			d, _ := w.guard.reserve(time.Now().Add(delay), size, time.Hour)
+			delay += d
+		}
 		if delay > 0 {
 			select {
 			case <-time.After(delay):
@@ -80,7 +89,7 @@ func (h *hub) siteHandler(root string, serve http.HandlerFunc) http.HandlerFunc 
 				}
 			}
 		}
-		if h.public == sponsorOrigin && r.Method == "GET" && (r.URL.Path == "/" || r.URL.Path == "/index.html" || r.URL.Path == "/voxtower.js") {
+		if (h.public == sponsorOrigin || h.guard.limit.Load() > 0) && r.Method == "GET" && (r.URL.Path == "/" || r.URL.Path == "/index.html" || r.URL.Path == "/voxtower.js") {
 			select {
 			case budget.active <- struct{}{}:
 				defer func() { <-budget.active }()
@@ -92,7 +101,7 @@ func (h *hub) siteHandler(root string, serve http.HandlerFunc) http.HandlerFunc 
 				return
 			}
 			_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(60 * time.Second))
-			w = &pacedPage{w, r, budget, &h.meter}
+			w = &pacedPage{w, r, budget, &h.meter, &h.guard, h.public == sponsorOrigin}
 		}
 		serve(w, r)
 	}

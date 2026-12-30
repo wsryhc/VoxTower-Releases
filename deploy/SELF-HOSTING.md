@@ -1,8 +1,47 @@
-# VoxTower V33 自建指南
+# VoxTower V34 自建指南
 
-### 从 V32 更新网页
+## V34 升级和带宽保护
 
-V33 的进出记录由客户端生成。V32 核心、数据库、Nginx 和域名配置均可沿用。使用[网页独立包](https://github.com/wsryhc/VoxTower-Releases/releases/download/v33/VoxTower-Web-V33.zip)，解压到临时目录。先备份原网页，再依次替换站点的 `voxtower.js` 和 `index.html`。标准宝塔部署的目录为 `/opt/voxtower/web/`，请保留原文件的读取权限。强制刷新确认显示 **Web V33**。只替换网页无需重启，已经打开的页面需刷新后生效。若要从更早版本升级核心，请按完整包流程操作。
+这次要更新服务端核心和网页。旧版只换网页无法修复切网后出现的同名在线冲突。先通知成员安排维护窗口，备份与升级均可能中断现有通话，临时房需重新创建。
+
+在标准 Linux 常驻服上，将 V34 完整部署包解压到网站目录以外的独立目录，在该目录运行以下命令。首次安装按后文的安装步骤操作。
+
+```bash
+sudo bash backup.sh backup
+# 确认输出 Backup ID，再执行升级
+sudo bash update.sh
+bash update.sh --status
+```
+
+升级后刷新首页确认 Web V34。管理员进入「权限管理 → 出口带宽保护与告警」，选择 3 Mbps 预设或自定义 0.5～1000 Mbps 并保存。默认关闭，配置持久保存在本站，重新打开概览可查看最近采样和启动后峰值。
+
+- 保护开启后，每两秒按出口设置的 80% 减去常驻语音和临时协调流量，分配网页与附件的共享下载额度，最低保留 16,000 字节/秒供传输继续。公益站仍保留原有网页限速。高负载时分块下载可能提示稍后重试，旧版不分块下载需要新版客户端。保护不改语音码率，不限制其他软件和 Nginx 缓存直接发出的流量，无法保证整台机器始终低于设定值。
+- 连续三次采样达到 80% 时向在线管理员提示并记录服务日志。连续三次低于 65% 后解除高负载状态，告警间隔最短一分钟。统计包括核心计数的常驻语音 UDP、常驻 WebSocket、临时房信令、内置 STUN 和由限速处理器发送的网页，不含协议额外开销。运行独立纯临时站时没有常驻管理面板。
+- Windows、Android 和网页需更新到 V34。先以账号或游客加入常驻语音，再让手机切换网络，观察电脑成员列表及恢复后的双向语音。恢复时保持静音。不要勾选顶替登录来测试自动恢复。
+
+## 备份验证与恢复
+
+标准 Linux 常驻服执行 `sudo bash backup.sh backup` 会短暂停服，完成后恢复原有运行状态。备份存放在 `/var/backups/voxtower/备份ID/`。目录中有 station.zip、node.env、host.key 和服务单元副本。备份包含账号、密码验证信息、管理员密钥和聊天数据，**未加密**，请保存在私有目录并另做安全的异机备份。不要放到网页目录或提交到 GitHub。备份不会自动清理，需自行管理保留数量。
+
+```bash
+# 把 BACKUP_ID 换成实际输出的 ID。验证不需要停服
+sudo bash backup.sh verify BACKUP_ID
+# 下行仅在确实需要回退站点数据时使用
+sudo bash backup.sh restore BACKUP_ID --confirm
+```
+
+恢复先校验备份并在新目录试读。停服后尝试备份当前数据，保留原目录并切换到恢复副本。若旧库已损坏无法生成新快照，仍保留原目录。原服务运行时，重启健康检查失败会尝试回退。恢复会回到备份时的账号、密码、权限、消息和未过期附件，临时房、待续传片段和过期附件不会恢复。域名、系统服务、host.key 和 Nginx 等机器配置不会自动替换，换机时另行核对。请只恢复自己信任的备份，校验码用于检查文件损坏。
+
+Windows 服务器请先停止原服务，在解压目录用 PowerShell 操作。示例使用私有数据目录，目标 ZIP 和恢复目录均需是新路径。
+
+```powershell
+$root = Join-Path $env:LOCALAPPDATA 'VoxTower-Server\voice.example.com'
+.\voxtower-core.exe -station-dir "$root\station" -backup "$root\before-v34.zip"
+.\voxtower-core.exe -verify-backup "$root\before-v34.zip"
+.\voxtower-core.exe -restore "$root\before-v34.zip" -station-dir "$root\restored"
+```
+
+将示例域名换为自己的域名。还需另存站点 host.key 和启动参数。确认新目录无误后，停服并将原 station 目录改名留存，再将 restored 改名为 station，按原方式启动。
 
 [Linux x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) · [Windows Server x64 部署包](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip) · [客户端](https://github.com/wsryhc/VoxTower-Releases/releases/latest)
 
@@ -13,7 +52,7 @@ V33 的进出记录由客户端生成。V32 核心、数据库、Nginx 和域名
 | Windows 房主临时开房，把邀请发给朋友 | Temporary 协调站 | TCP 443、UDP 3478 |
 | 固定地址、频道、账号、权限、消息及语音分发，也可开临时房 | Station 常驻服 | TCP 443、UDP 3478、UDP 18988 |
 
-临时房最多 5 人（含房主），待审批和短时重连保留位计入上限。V33 客户端可连接旧四人站。公网五人房需要升级协调站核心，本机及局域网模式需要升级房主的 Windows 客户端和随附核心。常驻服上限仍为 20 人。
+临时房最多 5 人（含房主），待审批和短时重连保留位计入上限。V34 客户端可连接旧四人站。公网五人房需要升级协调站核心，本机及局域网模式需要升级房主的 Windows 客户端和随附核心。常驻服上限仍为 20 人。
 
 临时协调站负责网页、邀请、连接协商和 STUN。语音、聊天和文件在成员间直连，成员可能互相看到网络地址。建立连接后还有心跳和重连流量。这里不提供 TURN 音频中继，严格 NAT 或封锁 UDP 的网络可能无法直连。常驻频道由服务器转发语音，上传带宽消耗会随发言人数和听众增加。需要两种功能时只装 Station。
 
@@ -78,7 +117,7 @@ systemctl is-enabled voxtower.service
 systemctl is-active voxtower.service
 ```
 
-持久自启且当前正在运行时，应分别显示 `enabled` 和 `active`。V33 包的解压目录也可执行 `bash update.sh --status` 查看。普通升级沿用现有设置，不会强行开启已手动关闭的自启。
+持久自启且当前正在运行时，应分别显示 `enabled` 和 `active`。V34 包的解压目录也可执行 `bash update.sh --status` 查看。普通升级沿用现有设置，不会强行开启已手动关闭的自启。
 
 若显示 `disabled`，希望启用自启并立即启动时运行 `sudo systemctl enable --now voxtower.service`。若显示 `not-found`，请核对安装方式和服务名。启动失败时查看 `sudo journalctl -u voxtower.service -b -n 50 --no-pager`。若本机健康检查正常而域名打不开，另查宝塔 Nginx 是否随系统启动。
 
@@ -122,7 +161,7 @@ include C:/VoxTower/nginx.conf;
 
 在宝塔测试配置、保存并重载 Nginx。独立 Linux Nginx 可用 `sudo nginx -t && sudo nginx -s reload`。Windows 在 Nginx 安装目录先运行 `.\nginx.exe -t`，成功后执行 `.\nginx.exe -s reload`。
 
-- 在服务机访问 `http://127.0.0.1:18987/healthz`，再用手机流量访问 `https://voice.example.com/healthz`，都应返回 ok。打开域名首页检查 Web V33。
+- 在服务机访问 `http://127.0.0.1:18987/healthz`，再用手机流量访问 `https://voice.example.com/healthz`，都应返回 ok。打开域名首页检查 Web V34。
 - 临时站用 Windows 在公网开房，用手机流量打开邀请，双方批准、互发文字并检查双向语音。纯临时站不能常驻登录。
 - 常驻服用两台设备加入同一频道，相互说话。退出重进后确认频道、账号和消息保留。
 - 502 先查本机健康检查和进程。网页能开却连不上时，核对域名与 HTTPS、[WebSocket 升级头](https://nginx.org/en/docs/http/websocket.html)以及 /v1/events 和 /v1/station 的转发。片段已用 X-Real-IP 覆盖外部传入值。若前置代理，需先按可信代理地址段恢复访客 IP。

@@ -186,9 +186,17 @@ func (s *station) authorize(p *stationClient, c instruction) string {
 		return "账号、昵称或 IP 已被封禁。"
 	}
 	var previous *stationClient
+	continued := false
 	for k, q := range s.clients {
 		if strings.EqualFold(k, p.name) {
-			if c.Mode == "login" && c.Takeover && k == p.name && q.registered {
+			// A stale socket may still answer pings after the default network
+			// changes. Only the same in-memory session may replace it silently.
+			if k == p.name && q.handoff != "" && sameKey(q.handoff, c.Handoff) &&
+				((c.Mode == "login" && q.registered) || (c.Mode == "guest" && !q.registered)) {
+				previous, continued = q, true
+			} else if c.Handoff != "" {
+				return "该昵称已在另一个会话中使用，请重新登录。"
+			} else if c.Mode == "login" && c.Takeover && k == p.name && q.registered {
 				previous = q
 			} else if c.Mode == "login" {
 				return "昵称已在线。请先退出旧设备，或勾选在此设备接替登录。"
@@ -244,13 +252,27 @@ func (s *station) authorize(p *stationClient, c instruction) string {
 			return "此昵称已注册，请切换到账号登录。"
 		}
 	}
-	if previous != nil {
+	p.unlocked = make(map[string]string)
+	p.text = s.db.Text[0]
+	p.handoff = token()
+	if continued {
+		// Credentials and bans were checked again. Preserve the logical
+		// membership, not the old IP, WebRTC tracks or administrator flag.
+		p.memberID, p.since, p.handoff = previous.memberID, previous.since, previous.handoff
+		p.text, p.unlocked = previous.text, previous.unlocked
+		p.quiet, p.lastPoke, p.receivedPoke = previous.quiet, previous.lastPoke, previous.receivedPoke
+		voice, quiet, publish := previous.voice, previous.localQuiet, previous.publish
+		s.park(previous)
+		s.disconnect(previous, "本次连接已在新网络恢复。")
+		if voice != "" {
+			s.joinVoice(p, voice, publish)
+			p.localQuiet = quiet
+		}
+	} else if previous != nil {
 		s.disconnect(previous, "账号已在另一台设备接替登录，本次连接已结束。")
 	}
-	p.unlocked = make(map[string]string)
 	s.clients[p.name] = p
-	p.text = s.db.Text[0]
-	p.send(frame{"type": "welcome", "channelTools": true, "resumeTools": true, "partTools": true, "readTools": p.syncRead && p.chat, "managementTools": true, "bound": p.registered && s.bound(p.name), "admin": p.admin, "memberTools": true, "voiceTools": true, "layoutTools": true, "chatTools": true, "accessTools": true, "accountTools": true, "hasRecovery": p.registered && s.db.Accounts[p.name].Recovery != "", "registered": p.registered, "name": p.name, "self": p.memberID})
+	p.send(frame{"type": "welcome", "handoff": p.handoff, "continued": continued, "channelTools": true, "resumeTools": true, "partTools": true, "readTools": p.syncRead && p.chat, "managementTools": true, "bound": p.registered && s.bound(p.name), "admin": p.admin, "memberTools": true, "voiceTools": true, "layoutTools": true, "chatTools": true, "accessTools": true, "accountTools": true, "hasRecovery": p.registered && s.db.Accounts[p.name].Recovery != "", "registered": p.registered, "name": p.name, "self": p.memberID})
 	s.state()
 	s.history(p)
 	return ""

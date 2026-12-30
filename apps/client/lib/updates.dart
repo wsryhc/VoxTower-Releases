@@ -13,6 +13,41 @@ class ReleaseManager extends ChangeNotifier {
   final CallOptions options;
   final Future<void> Function() save;
   bool closed = false, checked = false, busy = false;
+  static const _startup = MethodChannel('voxtower/startup');
+  bool? launch;
+  String? startupError;
+  Future<void> initializeStartup() async {
+    if (!Platform.isWindows) return;
+    try {
+      await _startup.invokeMethod<bool>('tray', options.tray);
+      launch = await _startup.invokeMethod<bool>('launch');
+      if (!closed) notifyListeners();
+    } catch (_) {
+      startupError = '无法读取 Windows 启动设置。';
+    }
+  }
+
+  Future<void> changeStartup(String key, bool enabled) async {
+    try {
+      startupError = null;
+      if (key == 'launch') {
+        launch = await _startup.invokeMethod<bool>('launch', enabled);
+        if (launch != enabled) startupError = 'Windows 未能更改开机启动设置。';
+      } else {
+        if (key == 'tray') {
+          await _startup.invokeMethod<bool>('tray', enabled);
+          options.tray = enabled;
+        } else {
+          options.autoConnect = enabled;
+        }
+        await save();
+      }
+    } catch (_) {
+      startupError = '启动设置保存失败，请检查系统权限。';
+    }
+    if (!closed) notifyListeners();
+  }
+
   GithubUpdates? _client;
   bool get automatic => options.githubUpdates;
   String get platform => currentTarget;
@@ -123,6 +158,8 @@ class ReleaseManager extends ChangeNotifier {
     try {
       final f = ready!, r = info!;
       if (!await matches(f, r) || closed) throw const FormatException();
+      await save();
+      if (closed) return;
       if (Platform.isAndroid) {
         await const MethodChannel(
           'voxtower/audio',
@@ -167,6 +204,33 @@ class ReleaseManager extends ChangeNotifier {
     builder: (context, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const Text('启动与后台', style: TextStyle(fontWeight: FontWeight.w600)),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('自动连接上次服务器'),
+          subtitle: const Text('仅使用已记住密码的常驻服，不自动顶替登录，入房保持静音。'),
+          value: options.autoConnect,
+          onChanged: (v) => changeStartup('connect', v),
+        ),
+        if (Platform.isWindows) ...[
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('最小化到系统托盘'),
+            subtitle: const Text('单击托盘图标恢复，右键可退出。关闭窗口仍会退出。'),
+            value: options.tray,
+            onChanged: (v) => changeStartup('tray', v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('开机自动启动'),
+            subtitle: const Text('当前 Windows 用户登录后启动 VoxTower。'),
+            value: launch ?? false,
+            onChanged: launch == null
+                ? null
+                : (v) => changeStartup('launch', v),
+          ),
+          if (startupError != null) Text(startupError!),
+        ],
         const Divider(),
         const Text(
           '客户端更新 · V$buildNumber',

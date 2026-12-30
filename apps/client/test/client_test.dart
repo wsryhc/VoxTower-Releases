@@ -293,11 +293,19 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(const VoxTower());
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('检查更新'));
+      await tester.tap(find.byTooltip('启动设置与检查更新'));
       await tester.pumpAndSettle();
       expect(find.text('GitHub · wsryhc/VoxTower-Releases'), findsOneWidget);
       expect(find.text('启动 VoxTower 时自动检查更新'), findsOneWidget);
       expect(find.text('自动下载新版'), findsNothing);
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.widgetWithText(SwitchListTile, '自动连接上次服务器'),
+            )
+            .value,
+        isFalse,
+      );
       await tester.tap(find.text('关闭'));
       await tester.pumpAndSettle();
       expect(find.text('还没有连接服务器'), findsOneWidget);

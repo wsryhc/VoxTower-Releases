@@ -396,6 +396,47 @@ async function accessTest(){
 async function main(){
  await run();
  browser=await chromium.launch({channel:'chrome',headless:true,args});
+ if(process.argv.includes('--handoff')){
+   const a=await login('管理',true,1140,'register');
+   const b=await login('手机',false,375);
+   await has(a,'#count','2 / 20');
+   for(const [preset,mbps] of [['three',3],['custom',4.5]]) {
+     await a.click('#open-access');await a.selectOption('#access-action','bandwidth');
+     await a.selectOption('#access-preset',preset);
+     if(preset==='custom')await a.fill('#access-mbps',String(mbps));
+     await a.click('#access-save');await has(a,'#account-result','已生效');await a.click('#access-close');
+     await a.click('#open-access');await a.selectOption('#access-action','overview');
+     await has(a,'#access-fields','出口 '+mbps+' Mbps');await a.click('#access-close');
+   }
+   for(const p of [a,b])await select(p,'voice','大厅');
+   for(const p of [b,a]){
+     await p.waitForFunction(()=>window.links.filter(c=>c.connectionState==='connected').length===2);
+     await p.click('#mute');
+     await p.waitForFunction(()=>window.links.some(c=>c.connectionState==='connected'&&c.getSenders().some(x=>x.track?.enabled)));
+     // Keep the old signalling socket alive while changing network.
+     await p.evaluate(()=>{
+       window.prior=window.links.length;
+       window.dispatchEvent(new Event('offline'));window.dispatchEvent(new Event('online'));
+     });
+     await p.waitForFunction(()=>window.links.slice(window.prior).filter(c=>c.connectionState==='connected').length===2);
+     assert(await p.evaluate(()=>window.links.slice(window.prior).every(c=>c.getSenders().every(x=>!x.track?.enabled))));
+     await has(p,'#summary','大厅');
+     await has(p,'#count','2 / 20');
+     await p.click('#mute');
+     await p.waitForFunction(()=>window.links.slice(window.prior).some(c=>c.getSenders().some(x=>x.track?.enabled)));
+     await p.click('#mute');
+   }
+   await a.click('#leave');await has(b,'#count','1 / 20');
+   await a.goto(base+'/');await a.reload();await a.click('#open-server');
+   await a.waitForFunction(()=>document.querySelector('#password').value.length>0);
+   await a.check('#auto-connect');await a.click('#join');await a.waitForSelector('#room:visible');
+   await a.click('#leave');await has(b,'#count','1 / 20');
+   await a.reload();await a.waitForSelector('#room:visible');await has(a,'#count','2 / 20');
+   await a.click('#leave');await a.goto(base+'/#server');await a.reload();await a.waitForSelector('#server:visible');
+   assert(!await a.isVisible('#room'));
+   console.log('OK: live socket replaced on network change, guest and account reconnect muted, mic re-enabled, bandwidth controls, saved automatic login and explicit route');
+   return;
+ }
  if(process.argv.includes('--presence')){
    const a=await login('电脑',true),b=await login('手机',false,375);
    await has(a,'#presence-summary','手机 加入了服务器');

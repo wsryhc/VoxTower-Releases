@@ -153,10 +153,18 @@ class WebRoom {
     }
     web.window.addEventListener('blur', release);
     web.document.addEventListener('visibilitychange', release);
+    var lostNetwork = false;
+    web.window.addEventListener(
+      'offline',
+      ((web.Event _) {
+        lostNetwork = true;
+      }).toJS,
+    );
     web.window.addEventListener(
       'online',
       ((web.Event _) {
-        current?.checkNetwork(changed: true);
+        current?.checkNetwork(changed: lostNetwork);
+        lostNetwork = false;
       }).toJS,
     );
     web.document.addEventListener(

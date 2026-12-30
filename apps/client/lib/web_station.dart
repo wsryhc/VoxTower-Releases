@@ -73,6 +73,10 @@ extension StationWeb on WebRoom {
     try {
       if (!web.window.confirm('删除 $site 的本机收藏和已存密码？')) return;
       await storeFavorite(site, '', null, remove: true);
+      if (options.lastStation == site) {
+        options.lastStation = '';
+        saveOptions();
+      }
       clearSecrets();
       showStation();
     } catch (_) {
@@ -251,11 +255,24 @@ extension StationWeb on WebRoom {
     field('file').onchange = ((web.Event e) {
       unawaited(uploadFile());
     }).toJS;
+    final auto = field('auto-connect');
+    auto.checked = options.autoConnect;
+    auto.onchange = ((web.Event e) {
+      options.autoConnect = auto.checked;
+      saveOptions();
+    }).toJS;
     if (Uri.base.fragment == 'server') {
       mode(true);
       unawaited(recall(Uri.base.origin));
     } else if (link.value.isNotEmpty) {
       mode(false);
+    } else if (Uri.base.fragment.isEmpty &&
+        Uri.base.query.isEmpty &&
+        options.autoConnect &&
+        options.lastStation == Uri.base.origin &&
+        favorites().contains(Uri.base.origin)) {
+      mode(true);
+      unawaited(recall(Uri.base.origin, quick: true));
     }
   }
 
@@ -320,10 +337,14 @@ extension StationWeb on WebRoom {
     );
     station.requestPassword = channelPassword;
     final remember = field('remember').checked;
-    if (remember || favorites().contains(site.origin)) {
-      station.onAccepted = (pass) =>
-          storeFavorite(site.origin, name, remember ? pass : null);
-    }
+    station.onAccepted = (pass) async {
+      final ok =
+          (!remember && !favorites().contains(site.origin)) ||
+          await storeFavorite(site.origin, name, remember ? pass : null);
+      options.lastStation = ok && remember ? site.origin : '';
+      saveOptions();
+      return ok;
+    };
     clearSecrets();
     final s = Session(site, name, station: station);
     s.onPoke = showPoke;

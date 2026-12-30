@@ -113,7 +113,7 @@ async function main() {
       } else {
         await page.goto(base+'/#invite='+code);
       }
-      assert.equal(await page.innerText('.build'),'Web V33');
+      assert.equal(await page.innerText('.build'),'Web V34');
       assert.equal(await page.isVisible('#probe'), publicTest);
       if (publicTest && nick === '小满') {
         await page.click('#probe');

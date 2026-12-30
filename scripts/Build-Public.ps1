@@ -37,7 +37,7 @@ $assets = [ordered]@{
     'web/voxtower.js' = "$root\apps\client\build\site\voxtower.js"
 }
 $assets['README.md']="$root\deploy\SELF-HOSTING.md"
-foreach ($name in 'install.sh','update.sh','voxtower.service','voxtower-temporary.service','nginx.conf') {
+foreach ($name in 'install.sh','update.sh','backup.sh','voxtower.service','voxtower-temporary.service','nginx.conf') {
     $assets[$name] = "$root\deploy\baota\$name"
 }
 function Write-VoxTowerServerZip($assets, $zipPath) {
@@ -60,7 +60,7 @@ $win = [ordered]@{
 }
 foreach ($name in 'LICENSE','web/index.html','web/voxtower.js','nginx.conf','README.md'){ $win[$name]=$assets[$name] }
 Write-VoxTowerServerZip $win "$root\dist\VoxTower-Server-Windows-x64.zip"
-$webZip = "$root\dist\VoxTower-Web-V33.zip"
+$webZip = "$root\dist\VoxTower-Web-V34.zip"
 Compress-Archive -LiteralPath $assets['LICENSE'],$assets['web/voxtower.js'],$assets['web/index.html'] -DestinationPath $webZip -Force
 Write-Output "Web bundle: $webZip"
 

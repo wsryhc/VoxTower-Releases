@@ -32,6 +32,10 @@ func (h *hub) configure(s *station) error {
 		return nil
 	}
 	s.coordinator = h
+	if n := s.db.BandwidthKbps; n != 0 && (n < 500 || n > 1000000) {
+		return errors.New("invalid station bandwidth")
+	}
+	h.guard.configure(s.db.BandwidthKbps)
 	raw, e := os.ReadFile(filepath.Join(s.dir, "coordinator.json"))
 	if e == nil {
 		var cfg nodeConfig

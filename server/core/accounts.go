@@ -115,7 +115,7 @@ func (s *station) accountCommand(p *stationClient, c instruction) frame {
 			return accountError("连接已失效。")
 		}
 		return s.changeNode(p, c)
-	case "unbind", "archive", "restore", "content":
+	case "unbind", "archive", "restore", "content", "bandwidth":
 		s.Lock()
 		defer s.Unlock()
 		if s.clients[p.name] != p {

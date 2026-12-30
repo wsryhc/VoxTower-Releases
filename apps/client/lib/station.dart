@@ -142,6 +142,7 @@ class Station {
         'unbind' => '已解除管理员绑定，目标账号需重新登录。',
         'archive' => '频道已归档。管理员可阅读保留的消息。',
         'restore' => '已恢复频道，原有权限仍然有效。',
+        'bandwidth' => '带宽设置已生效。',
         'content' => '保留策略已生效。已有附件沿用原到期时间。',
         _ => '游客和注册设置已生效。',
       };
@@ -349,6 +350,7 @@ class Station {
   late Session _s;
   WebSocketChannel? _socket;
   Timer? _watch, _pulse, _retry, _repair;
+  String? _handoff;
   bool _restoringCall = false;
   bool get keepingCall =>
       voice.isNotEmpty || (_restoringCall && _wantedVoice.isNotEmpty);
@@ -359,7 +361,10 @@ class Station {
     if (_s.ended || !_entered) return;
     if (changed) _repairAttempts = 0;
     final socket = _socket;
-    if (!online && socket == null && _retry?.isActive == true) {
+    if (changed && socket != null && online && _handoff != null) {
+      _lost(socket, handover: true);
+    }
+    if (!online && _socket == null && _retry?.isActive == true) {
       _retry!.cancel();
       unawaited(_connect());
     } else if (online && socket != null) {
@@ -577,7 +582,7 @@ class Station {
   }
 
   Future<void> _connect() async {
-    if (_s.ended) return;
+    if (_s.ended || _socket != null) return;
     WebSocketChannel? ws;
     try {
       final uri = signalUri(_s.site).replace(path: '/v1/station');
@@ -601,6 +606,7 @@ class Station {
       if (_socket != socket || _s.ended) return;
       _send({
         'type': 'login',
+        'handoff': ?_handoff,
         'chat': true,
         'syncRead': true,
         'name': _s.name,
@@ -620,7 +626,15 @@ class Station {
     }
   }
 
-  void _lost(WebSocketChannel? socket) {
+  WebSocketChannel? _departing;
+  Timer? _releaseOld;
+  void _closeDeparting() {
+    _releaseOld?.cancel();
+    unawaited(_departing?.sink.close().catchError((_) {}));
+    _departing = null;
+  }
+
+  void _lost(WebSocketChannel? socket, {bool handover = false}) {
     if (socket != _socket || _s.ended || _retry?.isActive == true) return;
     _socket = null;
     _repair?.cancel();
@@ -630,7 +644,13 @@ class Station {
     _restoringCall = voice.isNotEmpty || _restoringCall;
     _pulse?.cancel();
     _watch?.cancel();
-    unawaited(socket?.sink.close().catchError((_) {}));
+    if (handover) {
+      _closeDeparting();
+      _departing = socket;
+      _releaseOld = Timer(const Duration(seconds: 10), _closeDeparting);
+    } else {
+      unawaited(socket?.sink.close().catchError((_) {}));
+    }
     if (!_entered || _attempt >= 12) {
       _s.leave('常驻服连接失败。请检查服务器版本、HTTPS 证书和 /v1/station 转发。');
       return;
@@ -700,6 +720,9 @@ class Station {
         }
         return;
       case 'welcome':
+        _closeDeparting();
+        final acceptedSocket = _socket;
+        _handoff = m['handoff'] as String?;
         channelTools = m['channelTools'] == true;
         resumeTools = m['resumeTools'] == true;
         partTools = m['partTools'] == true;
@@ -723,7 +746,7 @@ class Station {
         chatTools = m['chatTools'] == true;
         chat.self = m['self'] ?? '';
         await chat.inbox.load();
-        if (_s.ended || _socket == null) return;
+        if (_s.ended || _socket == null || acceptedSocket != _socket) return;
         memberTools = m['memberTools'] == true;
         voiceTools = m['voiceTools'] == true;
         layoutTools = m['layoutTools'] == true;
@@ -749,8 +772,10 @@ class Station {
           const Duration(seconds: 14),
           (_) => command('pulse'),
         );
-        if (_wantedText.isNotEmpty) command('text', channel: _wantedText);
-        if (_wantedVoice.isNotEmpty) command('voice', channel: _wantedVoice);
+        if (m['continued'] != true) {
+          if (_wantedText.isNotEmpty) command('text', channel: _wantedText);
+          if (_wantedVoice.isNotEmpty) command('voice', channel: _wantedVoice);
+        }
       case 'state':
         archived = Set<String>.from(m['archived'] ?? []);
         final limits = m['limits'];
@@ -907,6 +932,8 @@ class Station {
             removed: m['removed'] == true,
           );
         }
+      case 'bandwidthAlert':
+        warning = '出口持续高负载 · ${m["kbps"]} / ${m["limit"]} kbps，已优先保障语音。';
       case 'warning':
         _restoringCall = false;
         _clearDownload();
@@ -939,6 +966,8 @@ class Station {
     _cancelAccount();
     _cancelInfo();
     onAccepted = null;
+    _closeDeparting();
+    _handoff = null;
     _secret = '';
     requestPassword = null;
     _password = '';

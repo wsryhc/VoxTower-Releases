@@ -73,6 +73,7 @@ type room struct {
 }
 
 type hub struct {
+	guard       egressGuard
 	negotiation negotiationBudget
 	config      nodeConfig
 	meter       nodeMeter

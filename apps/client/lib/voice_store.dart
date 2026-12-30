@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'call_options.dart';
@@ -15,12 +16,27 @@ class VoiceStore {
     return File('${dir.path}/voice-settings.json');
   }
 
+  String? _good;
+  bool recovered = false;
   Future<void> load() async {
     try {
       final file = await _file();
-      if (await file.exists()) options.read(await file.readAsString());
+      for (final source in [file, File('${file.path}.bak')]) {
+        try {
+          if (!await source.exists()) continue;
+          final raw = await source.readAsString();
+          if (jsonDecode(raw) is! Map) continue;
+          CallOptions().read(raw);
+          options.read(raw);
+          _good = raw;
+          recovered = source != file;
+          return;
+        } catch (_) {
+          /* Try the last complete settings file. */
+        }
+      }
     } catch (_) {
-      /* First launch or unreadable preferences. */
+      /* Defaults when platform storage is unavailable. */
     }
   }
 
@@ -32,9 +48,16 @@ class VoiceStore {
     final task = _tail.then((_) async {
       if (data != _latest) return;
       final file = await _file();
+      final previous = _good;
+      if (previous == data && !recovered) return;
+      final backup = File('${file.path}.bak.$pid.tmp');
+      await backup.writeAsString(previous ?? data, flush: true);
+      await backup.rename('${file.path}.bak');
       final pending = File('${file.path}.$pid.tmp');
       await pending.writeAsString(data, flush: true);
       await pending.rename(file.path);
+      _good = data;
+      recovered = false;
     });
     _tail = task.catchError((_) {});
     return task;

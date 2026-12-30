@@ -142,6 +142,16 @@ func (s *station) management(p *stationClient, c instruction) frame {
 		g.Archived = c.Mode == "archive"
 		next.Gates = copyMap(next.Gates)
 		next.Gates[target] = g
+	case "bandwidth":
+		if s.coordinator == nil || c.BandwidthKbps == nil {
+			return accountError("缺少带宽设置。")
+		}
+		n := *c.BandwidthKbps
+		if n != 0 && (n < 500 || n > 1000000) {
+			return accountError("请输入 0.5～1000 Mbps。")
+		}
+		next.BandwidthKbps = n
+		target = "出口带宽保护"
 	case "content":
 		if c.Limits == nil || !c.Limits.valid() {
 			return accountError("保留策略无效。")
@@ -165,6 +175,11 @@ func (s *station) management(p *stationClient, c instruction) frame {
 	next.accountAudit(p.name, c.Mode, target)
 	if !s.save(next) {
 		return accountError("未能保存管理设置。")
+	}
+	if c.Mode == "bandwidth" {
+		s.coordinator.guard.configure(next.BandwidthKbps)
+		a := &s.sample.egress
+		a.active, a.low, a.high = false, 0, 0
 	}
 	if c.Mode == "content" {
 		for _, q := range s.clients {

@@ -85,6 +85,7 @@ class AccessEditor {
           ...actions,
           if (node.accountTools) ...accountActions,
           if (node.managementTools) ...management,
+          if (overview['health']?['bandwidth'] is Map) 'bandwidth': '出口带宽保护与告警',
           if (node.managementTools && overview['coordination'] is Map)
             for (final entry in nodeActions.entries)
               if ((entry.key != 'community' ||
@@ -98,9 +99,10 @@ class AccessEditor {
       editable &&
           !personal &&
           !nodeActions.containsKey(action) &&
-          !const {'policy', 'content'}.contains(action);
+          !const {'policy', 'content', 'bandwidth'}.contains(action);
   bool get usesAccount =>
       personal ||
+      action == 'bandwidth' ||
       accountActions.containsKey(action) ||
       management.containsKey(action) ||
       nodeActions.containsKey(action);
@@ -193,13 +195,20 @@ class AccessEditor {
     ].join('\n');
   }
 
+  String get bandwidth {
+    final b = overview['health']?['bandwidth'];
+    if (b is! Map) return '';
+    String rate(String k) => ((b[k] as num) / 1000000).toStringAsFixed(3);
+    return '\n\n出口估算 ${rate("total")} Mbps  ·  启动后峰值 ${rate("peak")} Mbps\n网页 ${rate("page")}  ·  临时房信令与 STUN ${rate("bridge")}  ·  常驻消息和附件 ${rate("socket")} Mbps\n${b["kbps"] == 0 ? "带宽保护关闭" : "出口 ${b["kbps"] / 1000} Mbps · 网页和附件共享 ${rate("budget")} Mbps"}${b["high"] == true ? " · 持续高负载" : ""}\n仅统计本核心处理的流量，不含其他程序、代理缓存和协议开销。';
+  }
+
   String get traffic {
     final h = overview['health'];
     if (h is! Map) return '';
     String mb(num n) => (n / mib).toStringAsFixed(2);
     String rate(num n) => (n / 1000).toStringAsFixed(1);
     final minutes = h['seconds'] ~/ 60;
-    return '\n\n服务已运行 ${minutes ~/ 60} 小时 ${minutes % 60} 分钟   ·   信令延迟 ≥250 ms 的成员 ${h["slow"]} 人\n语音端口近 2 秒   ↓ ${rate(h["inBps"])}   ↑ ${rate(h["outBps"])} kbps\n启动至今   收 ${mb(h["rx"])}   发 ${mb(h["tx"])} MiB\n上传预留   ${mb(h["reserved"])} MiB\n仅统计常驻语音 UDP 数据，不含网页、文件或临时房。';
+    return '\n\n服务已运行 ${minutes ~/ 60} 小时 ${minutes % 60} 分钟   ·   信令延迟 ≥250 ms 的成员 ${h["slow"]} 人\n语音端口近 2 秒   ↓ ${rate(h["inBps"])}   ↑ ${rate(h["outBps"])} kbps\n启动至今   收 ${mb(h["rx"])}   发 ${mb(h["tx"])} MiB\n上传预留   ${mb(h["reserved"])} MiB\n以上为常驻语音 UDP。$bandwidth';
   }
 
   String rolePreview(String id) {
@@ -331,6 +340,7 @@ class AccessEditor {
       case 'hostSecret':
       case 'community':
       case 'policy':
+      case 'bandwidth':
       case 'content':
         targets[''] = '';
         break;
@@ -415,6 +425,30 @@ class AccessEditor {
             ? '频道对普通成员隐藏，语音成员会被移出。保留原权限和消息，附件仍按期过期。管理员只能阅读归档文字。'
             : '恢复后按该频道的访问设置重新开放。';
         check('confirm', '确认${options[action]} · ${targets[key]}');
+      case 'bandwidth':
+        final kbps = overview['health']['bandwidth']['kbps'] as int;
+        hint =
+            '优先保障语音，按出口的 80% 减去语音和协调流量，动态控制网页和分块下载。持续 6 秒达到 80% 时提醒在线管理员并写服务日志。不会主动降低通话码率。$bandwidth';
+        fields.add(
+          AccessField(
+            'preset',
+            '带宽保护',
+            value: kbps == 0
+                ? 'off'
+                : kbps == 3000
+                ? 'three'
+                : 'custom',
+            choices: const {'off': '关闭', 'three': '3 Mbps 预设', 'custom': '自定义'},
+          ),
+        );
+        fields.add(
+          AccessField(
+            'mbps',
+            '自定义出口 Mbps（仅自定义时生效）',
+            value: kbps == 0 ? '3' : '${kbps / 1000}',
+          ),
+        );
+        break;
       case 'content':
         final limits = overview['limits'] ?? {};
         void option(String id, String label, Map<String, String> values) {
@@ -584,6 +618,23 @@ class AccessEditor {
     bool on(String key) => f[key]?.checked == true;
     if (f.containsKey('confirm') && !on('confirm')) {
       throw const FormatException('请先勾选确认。');
+    }
+    if (action == 'bandwidth') {
+      final n = double.tryParse(value('mbps'));
+      final preset = value('preset');
+      if (preset == 'custom' &&
+          (n == null || !n.isFinite || n < 0.5 || n > 1000)) {
+        throw const FormatException('请输入 0.5～1000 Mbps。');
+      }
+      return {
+        'type': 'account',
+        'mode': action,
+        'bandwidthKbps': preset == 'off'
+            ? 0
+            : preset == 'three'
+            ? 3000
+            : (n! * 1000).round(),
+      };
     }
     if (usesAccount) {
       if (f.containsKey('adminKey') && value('adminKey').isEmpty) {

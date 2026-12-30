@@ -441,7 +441,7 @@
       <h3>我的收藏</h3>
       <div id="favorites"></div>
       <small id="book-error" role="alert" hidden></small>
-      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V33</small></div></div>
+      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V34</small></div></div>
     </aside>
     <div class="chat">
       <header class="row"><button id="menu" class="mobile secondary" aria-label="服务器与收藏">☰</button><h2>聊天</h2><small>●　未连接</small></header>
@@ -482,7 +482,7 @@
   </section>
   <div id="lobby" hidden>
     <section class="card" role="dialog" aria-modal="true" aria-labelledby="entry-title">
-      <div class="row"><h2 id="entry-title">加入语音房</h2><span class="build">Web V33</span><button id="dismiss" aria-label="关闭">×</button></div>
+      <div class="row"><h2 id="entry-title">加入语音房</h2><span class="build">Web V34</span><button id="dismiss" aria-label="关闭">×</button></div>
       <div id="kinds"><button type="button" id="temporary" aria-pressed="true">临时房</button><button type="button" id="permanent" aria-pressed="false">常驻服务器</button></div>
       <form id="entry" autocomplete="off">
         <label class="field">你的昵称<input id="nick" placeholder="输入昵称" maxlength="48" required></label>
@@ -498,6 +498,7 @@
             <label id="takeover-row" class="row switch" hidden><span>在此设备接替登录<small>断开旧设备的通话，新设备需手动加入语音。仅本次有效。</small></span><input type="checkbox" id="takeover"></label>
             <label id="bind-row" class="row switch" hidden><span>将管理员权限绑定到此账号<small>只给自己的账号绑定，其他设备登录也有管理权限</small></span><input type="checkbox" id="bind-admin" checked></label>
             <label class="row switch"><span><span id="remember-title">收藏并记住服务器密码</span><small>仅限此浏览器，管理员密钥不保存</small></span><input type="checkbox" id="remember"></label>
+            <label class="row switch"><span>打开首页自动连接本站<small>需记住密码，不顶替登录。邀请链接优先。</small></span><input type="checkbox" id="auto-connect"></label>
           </div>
         </div>
         <label id="invite-label" class="field">完整邀请链接<input id="link" type="text" inputmode="url" spellcheck="false" autocapitalize="none" placeholder="粘贴房主分享的链接" required></label>

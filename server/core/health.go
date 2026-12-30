@@ -59,6 +59,7 @@ func (s *station) saveTraffic() {
 }
 
 type healthSample struct {
+	egress           egressSample
 	coordinator      nodeTotals
 	unsaved          bool
 	start, last      time.Time
@@ -86,6 +87,7 @@ func (s *station) sampleTraffic(now time.Time) {
 	d := &s.days[len(s.days)-1]
 	if s.coordinator != nil {
 		next := s.coordinator.meter.read()
+		s.measureEgress(now, elapsed, h.coordinator, next)
 		d.nodeTotals.accumulate(next, h.coordinator)
 		h.coordinator = next
 	}
@@ -101,5 +103,5 @@ func (s *station) health() frame {
 			slow++
 		}
 	}
-	return frame{"days": s.days, "unsaved": h.unsaved, "seconds": int(time.Since(h.start).Seconds()), "rx": h.rx, "tx": h.tx, "inBps": h.down, "outBps": h.up, "slow": slow, "reserved": s.reserved(nil)}
+	return frame{"bandwidth": s.bandwidthStatus(), "days": s.days, "unsaved": h.unsaved, "seconds": int(time.Since(h.start).Seconds()), "rx": h.rx, "tx": h.tx, "inBps": h.down, "outBps": h.up, "slow": slow, "reserved": s.reserved(nil)}
 }

@@ -389,7 +389,12 @@ class _LobbyState extends State<Lobby> {
         ],
       ),
     );
-    if (yes == true) await book.update(site, remove: true);
+    if (yes == true &&
+        await book.update(site, remove: true) &&
+        voice.options.lastStation == site) {
+      voice.options.lastStation = '';
+      await saveVoice();
+    }
   }
 
   bool permanent = false;
@@ -497,9 +502,11 @@ class _LobbyState extends State<Lobby> {
   Future<void> restoreVoice() async {
     await voice.load();
     if (!mounted) return;
+    unawaited(releases.initializeStartup());
     releases.autoCheck();
     final o = voice.options;
     setState(() {
+      if (voice.recovered) error = '上次设置文件不完整，已恢复本机备用设置。';
       profile = o.profile ?? profile;
       microphone = o.microphone;
     });
@@ -524,7 +531,21 @@ class _LobbyState extends State<Lobby> {
       unawaited(saveVoice());
     };
     voiceReady = restoreVoice();
-    book.load();
+    unawaited(_startup());
+  }
+
+  Future<void> _startup() async {
+    await Future.wait([voiceReady, book.load()]);
+    if (!mounted ||
+        selection != 0 ||
+        starting ||
+        formOpen ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final o = voice.options;
+    if (!o.autoConnect || book.items[o.lastStation]?['secret'] == null) return;
+    await choose(o.lastStation, true);
   }
 
   Future<void> refreshInputs() async {
@@ -728,13 +749,19 @@ class _LobbyState extends State<Lobby> {
       );
       if (permanent) {
         final remember = stationFields.remember;
-        if (remember || book.items.containsKey(uri.origin)) {
-          session.station!.onAccepted = (password) => book.update(
-            uri.origin,
-            nick: nick,
-            password: remember ? password : null,
-          );
-        }
+        session.station!.onAccepted = (password) async {
+          final site = uri.origin;
+          final ok =
+              (!remember && !book.items.containsKey(site)) ||
+              await book.update(
+                site,
+                nick: nick,
+                password: remember ? password : null,
+              );
+          voice.options.lastStation = ok && remember ? site : '';
+          await voice.save();
+          return ok;
+        };
       }
       stationFields.clearSecrets();
       hostKey.clear();

@@ -24,6 +24,7 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  bool tray_enabled_ = false, tray_hidden_ = false;
   CallShortcuts shortcuts_;
   // The project to run.
   flutter::DartProject project_;
