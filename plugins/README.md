@@ -2,7 +2,7 @@
 
 用一个 `.voxpack` 文件给小队分享主题、图标、语言、提示音、频道音效或快捷回复。Windows 和 Android 可以直接安装。网页端可以在「外观」里保存个人背景和配色，也能临时导入频道音效，不安装主题和图标包。
 
-> 请先安装 V36 或更新的客户端。V35 只支持旧版配色主题和三种提示音。解压 [V36 示例合集](https://github.com/wsryhc/VoxTower-Releases/releases/download/v36/VoxTower-Plugin-Examples.zip) 后，Windows 和 Android 可分别导入 starwave.voxpack 和 star-icons.voxpack。网页端可以直接选 wallpapers 目录的图片。
+> 请先安装 V36 或更新的客户端。V35 只支持旧版配色主题和三种提示音。解压 [V38 示例合集](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Plugin-Examples.zip) 后，Windows 和 Android 可分别导入 starwave.voxpack 和 star-icons.voxpack。网页端可以直接选 wallpapers 目录的图片。
 
 [下载教程与示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Plugin-Examples.zip) · [下载客户端](https://github.com/wsryhc/VoxTower-Releases/releases/latest)
 
@@ -28,6 +28,8 @@
 每个 `.voxpack` 都是一个 UTF-8 JSON 文件，最大 1 MiB。Windows 和 Android 使用相同格式，网页没有插件安装入口，可以从音效板临时读取频道音效包。
 
 ## 如何识别签名
+
+V38 起，Windows 和 Android 可按类别暂停、重新启用或移除插件。打开「仅启用发布签名已验证的插件」会暂停未签名的插件，保留原文件。网页在「安全与备份」中设置，仅影响临时音效导入。测试自制包时请检查来源、内容和指纹，严格模式下可使用下方已签名的示例。未签名包不能直接替换已验证的包。
 
 带签名的组队信号（`board-signed.voxpack`）可以用来验证安装提示。Windows 和 Android 在安装及重新加载时检查签名，网页只在临时导入音效包时检查。签名有效显示「发布签名已验证」，签名损坏或来自其他密钥会拒绝。原有未签名的纯数据包可继续使用，界面会注明未签名。请核实未签名文件来源。
 

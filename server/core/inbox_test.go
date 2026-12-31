@@ -6,7 +6,7 @@ import (
 )
 
 func TestAccountReadIndex(t *testing.T) {
-	dir := t.TempDir()
+	dir := stationTestDir(t)
 	var s *station
 	restart := func() {
 		t.Helper()
@@ -130,7 +130,7 @@ func TestAccountReadIndex(t *testing.T) {
 	}
 }
 func TestExplicitHandoff(t *testing.T) {
-	s, err := newStation(t.TempDir(), nil)
+	s, err := newStation(stationTestDir(t), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

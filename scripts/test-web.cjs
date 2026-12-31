@@ -7,6 +7,8 @@ const assert = require('node:assert/strict');
 const { setTimeout: wait } = require('node:timers/promises');
 const path = require('node:path');
 
+const { until } = require('./test-attachments.cjs');
+
 async function main() {
   // The optional public test uses a loopback-only HTTPS proxy and a disposable
   // local credential. Chrome only trusts the generated test certificate key.
@@ -25,7 +27,7 @@ async function main() {
     options.push('-public',base,'-host-key-file',folder+'host.key','-stun-port','18478');
   }
   const dir = process.argv[2] || 'apps/client/build/site';
-  const core = spawn(path.resolve('dist/voxtower-core.exe'),
+  const core = spawn(path.resolve(process.env.VOX_TEST_CORE||'dist/voxtower-core.exe'),
     ['-listen', listen, '-web', dir, ...options], { windowsHide: true });
   core.stderr.pipe(process.stderr);
   let browser, host;
@@ -92,7 +94,7 @@ async function main() {
         assert(!await page.isVisible('#entry'));
         if(process.env.VOX_SCREENSHOTS)await page.screenshot({path:'.tools/home15.png'});
         await page.click('#open-room');
-        await page.waitForFunction(()=>!document.querySelector('#join').disabled);
+        await until(page,()=>!document.querySelector('#join').disabled);
         await page.fill('#link','http://voice.example/#invite='+code);
         await page.click('#join');
         assert((await page.innerText('#error')).includes('HTTPS'));
@@ -107,17 +109,17 @@ async function main() {
         assert.equal(new URL(page.url()).origin,initial);
         page.once('dialog',dialog=>dialog.accept());
         await Promise.all([page.waitForURL(url=>url.origin===base),page.click('#join')]);
-        await page.waitForFunction(()=>!document.querySelector('#join').disabled);
+        await until(page,()=>!document.querySelector('#join').disabled);
         assert(!exposed);
         console.log('OK: cross-site invite, cancel/confirm, LAN pin and HTTP protections');
       } else {
         await page.goto(base+'/#invite='+code);
       }
-      assert.equal(await page.innerText('.build'),'Web V36');
+      assert.equal(await page.innerText('.build'),'Web V38');
       assert.equal(await page.isVisible('#probe'), publicTest);
       if (publicTest && nick === '小满') {
         await page.click('#probe');
-        await page.waitForFunction(()=>!document.querySelector('#probe').disabled);
+        await until(page,()=>!document.querySelector('#probe').disabled);
         const info = await page.innerText('#probe-info');
         console.log(info);
         assert.match(info,/^WSS 正常，(已通过|未发现)/);
@@ -126,11 +128,11 @@ async function main() {
       assert(await page.isVisible('#quick-headset'));
       assert(await page.isDisabled('#quick-headset'));
       await page.check('#mic');
-      await page.waitForFunction(()=>!document.querySelector('#join').disabled);
+      await until(page,()=>!document.querySelector('#join').disabled);
       assert.equal(new URL(page.url()).hash,'');
       assert.equal(await page.locator('#link').inputValue(),base+'/#invite='+code);
       await page.click('#preview-room');
-      await page.waitForFunction(()=>document.querySelector('#preview-info').textContent.includes('房主 房主'));
+      await until(page,()=>document.querySelector('#preview-info').textContent.includes('房主 房主'));
       assert.match(await page.innerText('#preview-info'), /\/ 5 人/);
       assert.equal(await page.evaluate(()=>window.links.length),0);
       await page.fill('#nick',nick);
@@ -150,7 +152,7 @@ async function main() {
       if(nick==='小满'){
         await page.click('#setup');
         await page.click('#devices');
-        await page.waitForFunction(()=>!document.querySelector('#devices').disabled && document.querySelector('#input-device').options.length>=2);
+        await until(page,()=>!document.querySelector('#devices').disabled && document.querySelector('#input-device').options.length>=2);
         await page.selectOption('#input-device',{index:1});
         await page.click('#record');
         await page.waitForSelector('#sample:visible',{timeout:7500});
@@ -180,16 +182,16 @@ async function main() {
         await page.waitForSelector('#room:visible');
       }
       for(const page of clients){
-        await page.waitForFunction(()=>document.querySelector('#count').textContent.includes('5 / 5'));
-        await page.waitForFunction(()=>document.querySelector('#summary').textContent.includes('3 / 4'));
+        await until(page,()=>document.querySelector('#count').textContent.includes('5 / 5'));
+        await until(page,()=>document.querySelector('#summary').textContent.includes('3 / 4'));
       }
       const last=clients.at(-1);
       await last.fill('#draft','五人房联调');
       await last.click('#send');
-      for(const page of clients)await page.waitForFunction(()=>document.querySelector('#messages').textContent.includes('五人房联调'));
+      for(const page of clients)await until(page,()=>document.querySelector('#messages').textContent.includes('五人房联调'));
       assert.deepEqual(errors,[]);
       await last.click('#leave');
-      await clients[0].waitForFunction(()=>document.querySelector('#presence-summary').textContent.includes('林野 离开了临时房'));
+      await until(clients[0],()=>document.querySelector('#presence-summary').textContent.includes('林野 离开了临时房'));
       console.log('OK: 5/5 including host, four guest browsers, six live guest links, fifth member chat');
       return;
     }
@@ -201,8 +203,8 @@ async function main() {
     await a.click('#presence-panel button');
     assert.equal(await b.isVisible('#presence'),false);
     for(const page of clients){
-      await page.waitForFunction(()=>!document.querySelector('#draft').disabled);
-      await page.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject?.getAudioTracks().length));
+      await until(page,()=>!document.querySelector('#draft').disabled);
+      await until(page,()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject?.getAudioTracks().length));
       assert.equal(await page.innerText('#mute'),'开麦');
       await page.click('#mute');
       assert.equal(await page.innerText('#mute'),'静音');
@@ -216,7 +218,7 @@ async function main() {
       await page.click('#send');
     }
     for(const page of clients){
-      await page.waitForFunction(()=>document.querySelectorAll('#messages p').length===3);
+      await until(page,()=>document.querySelectorAll('#messages p').length===3);
       assert((await page.innerText('#messages')).includes('可以！<b>测试</b>'));
       assert((await page.innerText('#messages')).includes('你好，听得见吗？'));
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -232,7 +234,7 @@ async function main() {
       await page.waitForSelector('#sound-panel',{state:'hidden',timeout:5000});
     }
     async function checkInput(page, echo, noise, enabled){
-      await page.waitForFunction(([echo,noise,enabled])=>{
+      await until(page,([echo,noise,enabled])=>{
         const pc=window.links.find(p=>p.connectionState==='connected');
         const track=pc?.getSenders().find(s=>s.track?.kind==='audio')?.track;
         if(!track || track.enabled!==enabled || track.readyState!=='live')return false;
@@ -243,29 +245,29 @@ async function main() {
     }
     await checkInput(a,true,false,true);
     await b.click('[data-tab="1"]');
-    await b.waitForFunction(()=>document.querySelector('#output-device').options.length>=2);
+    await until(b,()=>document.querySelector('#output-device').options.length>=2);
     const sink=await b.locator('#output-device option').nth(1).getAttribute('value');
     await b.selectOption('#output-device',sink);
-    await b.waitForFunction(id=>!document.querySelector('#output-device').disabled &&
+    await until(b,id=>!document.querySelector('#output-device').disabled &&
       [...document.querySelectorAll('#audio-output audio')].some(a=>a.srcObject && a.sinkId===id),sink);
     await b.focus('#volume');
     for(let i=0;i<10;i++)await b.keyboard.press('ArrowRight');
-    await b.waitForFunction(()=>document.querySelector('#volume-label').textContent==='200%');
-    await b.waitForFunction(()=>document.querySelector('#level').value>0);
+    await until(b,()=>document.querySelector('#volume-label').textContent==='200%');
+    await until(b,()=>document.querySelector('#level').value>0);
     assert(await b.evaluate(()=>[...document.querySelectorAll('#audio-output audio')].some(a=>a.srcObject && a.muted)));
     await b.click('#reset-volume');
-    await b.waitForFunction(()=>document.querySelector('#volume-label').textContent==='100%');
+    await until(b,()=>document.querySelector('#volume-label').textContent==='100%');
     assert(await b.evaluate(()=>[...document.querySelectorAll('#audio-output audio')].every(a=>!a.muted && a.volume===1)));
     console.log('OK: receive meter, boosted playback and normal playback');
     await b.selectOption('#output-device','');
-    await b.waitForFunction(()=>[...document.querySelectorAll('#audio-output audio')].every(a=>a.sinkId===''));
+    await until(b,()=>[...document.querySelectorAll('#audio-output audio')].every(a=>a.sinkId===''));
     console.log('OK: selected audio output and reset');
     await mode(a,'headset');
     await checkInput(a,false,false,true);
     await a.bringToFront();
     await a.locator('#mic-gain').fill('400');
-    await a.waitForFunction(()=>!document.querySelector('#mic-gain').disabled && document.querySelector('#gain-label').textContent==='400%');
-    await a.waitForFunction(()=>document.querySelector('#send-level').value>0);
+    await until(a,()=>!document.querySelector('#mic-gain').disabled && document.querySelector('#gain-label').textContent==='400%');
+    await until(a,()=>document.querySelector('#send-level').value>0);
     assert.equal(await a.evaluate(()=>JSON.parse(localStorage.getItem('voxtower.settings.v1')).gain),400);
     await a.click('#close-settings');await a.click('#mute');await a.click('#mixer');
     await mode(a,'noise');
@@ -273,7 +275,7 @@ async function main() {
     assert.equal(await a.innerText('#gain-label'),'400%');
     assert(await a.evaluate(()=>window.links.filter(pc=>pc.connectionState==='connected').every(pc=>!pc.getSenders()[0].track.enabled)));
     await a.click('#reset-gain');
-    await a.waitForFunction(()=>document.querySelector('#gain-label').textContent==='100%');
+    await until(a,()=>document.querySelector('#gain-label').textContent==='100%');
     console.log('OK: mic gain, muted mode change, reset');
     await checkInput(a,true,true,false);
     await a.click('#close-settings');await a.click('#mute');await a.click('#mixer');
@@ -286,7 +288,7 @@ async function main() {
     await a.click('#close-settings');
     await a.fill('#draft','切换音轨后继续聊天');
     await a.click('#send');
-    await b.waitForFunction(()=>document.querySelector('#messages').textContent.includes('切换音轨后继续聊天'));
+    await until(b,()=>document.querySelector('#messages').textContent.includes('切换音轨后继续聊天'));
     console.log('OK: live track replacement, mute retained, chat intact');
     await a.click('#mixer');
     await a.check('#gate');
@@ -345,14 +347,20 @@ async function main() {
     for(let i=44;i<wav.length;i+=2)wav.writeInt16LE((i%16-8)*100,i);
     await a.setInputFiles('#pad-file',{name:'fixture.wav',mimeType:'audio/wav',buffer:wav});
     await a.click('#pad-list button:first-child');
-    await a.waitForFunction(()=>document.querySelector('#pad-note').textContent==='正在发送音效');
+    await until(a,()=>document.querySelector('#pad-note').textContent==='正在发送音效');
     await a.click('#pad-stop');
     await a.setInputFiles('#pad-file','plugins/board-signed.voxpack');
-    await a.waitForFunction(()=>document.querySelector('#pad-note').textContent.includes('签名已验证'));
-    await a.waitForFunction(()=>document.querySelector('#pad-list').textContent.includes('集合'));
+    await until(a,()=>document.querySelector('#pad-note').textContent.includes('签名已验证'));
+    await until(a,()=>document.querySelector('#pad-list').textContent.includes('集合'));
     assert.equal(await a.locator('#pad-list .row').count(),4);
+    await a.evaluate(()=>{document.querySelector('#trusted-packs').checked=true;});
+    await a.setInputFiles('#pad-file','plugins/board.voxpack');
+    await until(a,()=>document.querySelector('#pad-note').textContent.includes('已阻止未签名'));
+    assert.equal(await a.locator('#pad-list .row').count(),4);
+    await a.evaluate(()=>{document.querySelector('#trusted-packs').checked=false;});
+    a.once('dialog',d=>d.accept());
     await a.setInputFiles('#pad-file','plugins/night.voxpack');
-    await a.waitForFunction(()=>document.querySelector('#pad-note').textContent.includes('有效频道音效包'));
+    await until(a,()=>document.querySelector('#pad-note').textContent.includes('有效频道音效包'));
     assert.equal(await a.locator('#pad-list .row').count(),4);
     console.log('OK: soundboard pack import and wrong type rejected');
     await a.waitForSelector('#mic-gain:enabled',{state:'attached'});
@@ -368,15 +376,15 @@ async function main() {
       navigator.mediaDevices.getDisplayMedia=()=>window.fixtureDisplay('monitor');
     });
     await a.click('#pad-tab');
-    await a.waitForFunction(()=>document.querySelector('#pad-note').textContent.includes('仅选择'));
+    await until(a,()=>document.querySelector('#pad-note').textContent.includes('仅选择'));
     assert(await a.evaluate(()=>window.tabFixture.getTracks().every(t=>t.readyState==='ended')));
     await a.evaluate(()=>navigator.mediaDevices.getDisplayMedia=()=>window.fixtureDisplay('browser'));
     await a.click('#pad-tab');
-    await a.waitForFunction(()=>document.querySelector('#pad-note').textContent==='正在分享标签页声音');
+    await until(a,()=>document.querySelector('#pad-note').textContent==='正在分享标签页声音');
     assert(await a.evaluate(()=>window.links.every(pc=>pc.getSenders().every(x=>x.track?.kind!=='video'))));
     await a.click('#pad-close');
     await a.click('#mute');
-    await a.waitForFunction(()=>window.tabFixture.getTracks().every(t=>t.readyState==='ended'));
+    await until(a,()=>window.tabFixture.getTracks().every(t=>t.readyState==='ended'));
     assert.equal(await a.innerText('#pad-open'),'音效板');
     console.log('OK: WAV, tab-only sharing, video exclusion, mute cleanup');
     await a.click('#mixer');
@@ -386,7 +394,7 @@ async function main() {
     assert.equal(await a.innerText('#pad-open'),'音效板');
     await a.click('#mute');
     await a.keyboard.press('F7');
-    await a.waitForFunction(()=>document.querySelector('#pad-open').textContent==='停止混音');
+    await until(a,()=>document.querySelector('#pad-open').textContent==='停止混音');
     await a.click('#mute');
     console.log('OK: signed audio pack, sound key and mute protection');
     await a.keyboard.press('F10');
@@ -410,21 +418,21 @@ async function main() {
     await a.click('.user-volume');
     await a.locator('#personal').fill('35');
     await a.click('#volume-save');
-    await a.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.volume===0.35));
+    await until(a,()=>[...document.querySelectorAll('audio')].some(e=>e.volume===0.35));
     await a.click('.user-volume',{button:'right'});
     a.once('dialog',d=>d.accept('测试直连提醒'));
     await a.locator('#actions').getByText('戳一戳').click();
-    await b.waitForFunction(()=>document.querySelector('#poke-body').textContent==='测试直连提醒');
+    await until(b,()=>document.querySelector('#poke-body').textContent==='测试直连提醒');
     await b.click('#poke-dismiss');
     await a.click('.user-volume');
     await a.click('#personal-mute');
-    await a.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===0));
+    await until(a,()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===0));
     await a.click('.user-volume');
     await a.click('#personal-mute');
-    await a.waitForFunction(()=>[...document.querySelectorAll('audio')].every(e=>!e.srcObject||e.volume===0.35));
+    await until(a,()=>[...document.querySelectorAll('audio')].every(e=>!e.srcObject||e.volume===0.35));
     await a.click('.user-volume');
     await a.click('#personal-reset');
-    await a.waitForFunction(()=>[...document.querySelectorAll('audio')].every(e=>!e.srcObject||e.volume===1));
+    await until(a,()=>[...document.querySelectorAll('audio')].every(e=>!e.srcObject||e.volume===1));
     console.log('OK: push to talk and individual volume, mute restore and reset');
     await require('./test-chat.cjs')(a,b);
     await require('./test-attachments.cjs').direct(a,b);
@@ -433,17 +441,17 @@ async function main() {
     await a.click('.user-volume');
     await a.locator('#personal').fill('35');
     await a.click('#volume-save');
-    await a.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.volume===0.35));
+    await until(a,()=>[...document.querySelectorAll('audio')].some(e=>e.volume===0.35));
     await a.evaluate(()=>window.sockets.filter(s=>s.readyState===1).at(-1).close(4001,'test disconnect'));
-    await a.waitForFunction(()=>document.querySelector('#notice').textContent.includes('已恢复'),null,{timeout:10000});
-    await Promise.all(clients.map(p=>p.waitForFunction(()=>!document.querySelector('#draft').disabled)));
+    await until(a,()=>document.querySelector('#notice').textContent.includes('已恢复'),null,{timeout:10000});
+    await Promise.all(clients.map(p=>until(p,()=>!document.querySelector('#draft').disabled)));
     assert.deepEqual(await transcript(),before);
     assert((await a.innerText('#messages')).includes('共享已结束'));
-    await a.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===0.35),null,{timeout:6000});
+    await until(a,()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===0.35),null,{timeout:6000});
     assert(await a.evaluate(()=>window.links.filter(pc=>pc.connectionState==='connected').every(pc=>pc.getSenders().every(s=>!s.track?.enabled))));
     await a.fill('#draft','恢复后的新消息');
     await a.click('#send');
-    await b.waitForFunction(()=>document.querySelector('#messages').textContent.includes('恢复后的新消息'));
+    await until(b,()=>document.querySelector('#messages').textContent.includes('恢复后的新消息'));
     assert.equal(await b.isVisible('#presence'),false);
     await a.click('#presence');
     assert.equal((await a.innerText('#presence-items')).split('\n').length,1);

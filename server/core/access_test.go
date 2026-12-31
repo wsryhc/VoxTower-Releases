@@ -19,7 +19,7 @@ func drainAccess(p *stationClient) string {
 	return buf.String()
 }
 func TestStationAccessLifecycle(t *testing.T) {
-	dir := t.TempDir()
+	dir := stationTestDir(t)
 	s, e := newStation(dir, nil)
 	if e != nil {
 		t.Fatal(e)

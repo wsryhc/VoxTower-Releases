@@ -404,7 +404,7 @@ class ChatHome extends StatelessWidget {
               nickname.isEmpty ? '本机用户' : nickname,
               overflow: TextOverflow.ellipsis,
             ),
-            subtitle: const Text('未连接  ·  V36', style: TextStyle(color: soft)),
+            subtitle: const Text('未连接  ·  V38', style: TextStyle(color: soft)),
           ),
         ],
       ),

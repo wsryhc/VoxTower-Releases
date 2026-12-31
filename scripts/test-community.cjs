@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const http=require('node:http'),crypto=require('node:crypto');
 const cp=require('node:child_process');
 const dir=fs.mkdtempSync(path.resolve('.tools','sponsor-test-'));
-const dest=path.resolve('dist/VoxTower-V36');
+const dest=path.resolve(process.env.VOX_TEST_DIR||'dist/VoxTower-V38');
 const privateKey=crypto.randomBytes(24).toString('hex');
 const host=path.join(dir,'host.key');
 fs.writeFileSync(host,privateKey,{mode:0o600});
@@ -21,7 +21,7 @@ async function main(){
  await new Promise((resolve,reject)=>{p.stderr.on('data',b=>{if(b.includes('listening'))resolve()});p.once('exit',()=>reject(Error('startup failed')))});
  const index=await get('/');
  assert.equal(index.status,200);
- assert(index.body.toString().includes('Web V36<'));
+ assert(index.body.toString().includes('Web V38<'));
  const js='/'+index.body.toString().match(/voxtower\.js\?v=[a-f0-9]{12}/)[0];
  const start=Date.now();
  const pair=await Promise.all([get(js),get(js)]);
@@ -29,7 +29,7 @@ async function main(){
  assert(pair.every(r=>r.status===200&&r.headers['content-encoding']==='gzip'&&r.headers['cache-control'].includes('immutable')));
  const bytes=pair[0].body.length*2;
  assert(elapsed>=(bytes-16384)/131072);
- console.log('V36 homepage bytes',index.body.length+bytes/2,'parallel JS seconds',elapsed,'shared rate Mbps',(8*bytes/elapsed/1e6).toFixed(2));
+ console.log('V38 homepage bytes',index.body.length+bytes/2,'parallel JS seconds',elapsed,'shared rate Mbps',(8*bytes/elapsed/1e6).toFixed(2));
  assert.equal((await get('/WSRYHC.voxpass')).status,404);
  assert.equal((await get('/?vtRelease=manifest')).status,404);
 }

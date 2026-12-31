@@ -68,6 +68,7 @@ func (s *station) recoverAccount(p *stationClient, c instruction) string {
 	ok := a.accepts(code) && !s.blocked(p.name, p.ip)
 	s.Unlock()
 	if !ok {
+		s.noteFailure(p, "恢复验证失败")
 		time.Sleep(700 * time.Millisecond)
 		return denied
 	}
@@ -81,7 +82,7 @@ func (s *station) recoverAccount(p *stationClient, c instruction) string {
 	s.Lock()
 	defer s.Unlock()
 	current := s.db.Accounts[p.name]
-	if current.Hash != a.Hash || !current.accepts(code) || s.blocked(p.name, p.ip) {
+	if p.generation != s.generation || current.Hash != a.Hash || !current.accepts(code) || s.blocked(p.name, p.ip) {
 		return denied
 	}
 	next := s.db
@@ -108,6 +109,28 @@ func accountError(msg string) frame { return frame{"type": "accountResult", "err
 func (s *station) accountCommand(p *stationClient, c instruction) frame {
 	target := p.name
 	switch c.Mode {
+	case "rotateAdmin", "serverPassword", "hostSecret", "community", "unbind", "signOut", "change", "backup":
+		s.Lock()
+		if s.clients[p.name] != p {
+			s.Unlock()
+			return accountError("连接已失效。")
+		}
+		if s.locked(p.ip, time.Now()) {
+			s.Unlock()
+			return accountError("验证过于频繁，请稍后再试。")
+		}
+		if p.admin && c.AdminKey != "" && !sameKey(c.AdminKey, s.admin) {
+			s.failed(p.ip, "管理员密钥复核失败", time.Now())
+			s.Unlock()
+			return accountError("请重新验证管理员密钥。")
+		}
+		s.Unlock()
+	}
+	switch c.Mode {
+	case "rotateAdmin", "signOut", "maintenance":
+		s.Lock()
+		defer s.Unlock()
+		return s.operate(p, c)
 	case "serverPassword", "hostSecret", "community":
 		s.Lock()
 		defer s.Unlock()
@@ -156,6 +179,7 @@ func (s *station) accountCommand(p *stationClient, c instruction) frame {
 			return accountError("请先注册账号。")
 		}
 		if _, ok := derivePassword(c.Current, a.Hash); !ok {
+			s.noteFailure(p, "个人密码复核失败")
 			time.Sleep(700 * time.Millisecond)
 			return accountError("当前密码不正确，或服务繁忙。")
 		}

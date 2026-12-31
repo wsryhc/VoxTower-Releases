@@ -42,12 +42,14 @@
 
 - **切换网络**　常驻通话中从 Wi-Fi 切到移动网络，可接回原频道。恢复后保持静音，准备好再开麦。
 - **边玩边聊**　Windows 支持最小化到系统托盘、全局麦克风和扬声器快捷键，也能分享指定应用的声音。
+- **V38**　[安全与备份](GUIDE.md#v38--客户端安全与备份)支持跨端加密迁移、原生端升级前恢复点、插件停用、附件检查与 Android 签名轮换。
+- **本次服务端更新**　[服务器安全与维护](deploy/SELF-HOSTING.md)包含凭据保护、可选动态码、在线会话、维护模式和加密备份。
 - **管理小队**　服主可以设置频道权限、分配身份组、查看流量和备份数据。小带宽站点可选 3 Mbps 预设或自定义出口带宽。
 ## 自定义外观与插件
 
 [![星波夜空与星屑图标在常驻房间中的效果，模拟会话](docs/images/starwave.webp)](docs/images/starwave.webp)
 
-V36 支持在本机选择图片、调整配色、背景模糊和面板透明度。Windows 和 Android 还可以安装双图主题、49 个位置的图标包、语言包、进出提示音、频道音效和快捷回复。网页端可在「外观」里单独选择壁纸。
+可以在本机选择图片、调整配色、背景模糊和面板透明度。Windows 和 Android 还可以安装双图主题、49 个位置的图标包、语言包、进出提示音、频道音效和快捷回复。网页端可在「外观」里单独选择壁纸。
 
 想试试图中的效果？解压示例 ZIP，先在「插件 → 从文件安装」导入 `starwave.voxpack`，再导入 `star-icons.voxpack`。网页用户可直接选择 wallpapers 里的图片。
 
@@ -59,12 +61,12 @@ V36 支持在本机选择图片、调整配色、背景模糊和面板透明度�
 | --- | --- |
 | Windows x64 | [EXE 安装程序](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Setup-x64.exe) 可选安装目录。使用 [便携 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Windows.zip) 时，解压到新目录并运行 `Start-Local.cmd`。 |
 | Android | 多数手机选 [ARM64](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-arm64-v8a.apk)，不确定选 [通用 APK](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android.apk)。另有 [ARMv7](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-armeabi-v7a.apk) 和 [x86_64](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Android-x86_64.apk)。 |
-| 浏览器 | [打开网页版](https://voice.wsryhc.top/) 或直接访问朋友分享的站点。网页由站点管理员更新。 |
+| 浏览器 | [打开网页版](https://voice.wsryhc.top/) 或直接访问朋友分享的站点。站点管理员可下载 [V38 网页包](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Web-V38.zip)。 |
 | 自建服务端 | [Linux x64 / 宝塔](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Baota-linux-amd64.zip) · [Windows Server x64](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Server-Windows-x64.zip) · [安装、升级与恢复](deploy/SELF-HOSTING.md) |
 
 > **已有用户请覆盖升级。** Android 请勿卸载或清除数据。Windows 安装程序尚无 Authenticode 签名，系统可能提示未知发布者。请从 [GitHub Releases](https://github.com/wsryhc/VoxTower-Releases/releases/latest) 的 **Assets** 下载安装包，源码压缩包中没有可执行程序。
 
-[查看 V36 更新说明](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v36) · [配置下载镜像](GUIDE.md#切换更新源) · [查看版本记录](GUIDE.md#版本记录)
+[查看 V38 更新说明](https://github.com/wsryhc/VoxTower-Releases/releases/tag/v38) · [配置下载镜像](GUIDE.md#切换更新源) · [查看版本记录](GUIDE.md#版本记录)
 
 ## 源码与开发
 
@@ -84,7 +86,7 @@ Windows 首次获取 Flutter 插件时需要创建符号链接。若出现 `Buil
 .\dist\VoxTower-local\Start-Local.cmd
 ```
 
-要同时生成 Android 安装包，使用 `.\scripts\Build-Local.ps1 -Android`。仅测试核心可运行以下命令。
+自行开发 Android 版本使用 `.\scripts\Build-Android.ps1 -Development`，产物单独放在 android-development 目录。官方包的签名和密钥备份见[维护说明](scripts/ANDROID-SIGNING.md)。仅测试核心可运行以下命令。
 
 ```sh
 cd server/core

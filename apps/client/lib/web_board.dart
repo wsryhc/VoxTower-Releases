@@ -57,6 +57,13 @@ class WebBoard {
       String status = '';
       if (f.name.toLowerCase().endsWith('.voxpack')) {
         final checked = await pluginPayload(bytes);
+        if (!checked.$2) {
+          if (field('trusted-packs').checked) {
+            el('pad-note').textContent = '已阻止未签名音效包。';
+            return;
+          }
+          if (!web.window.confirm('该音效包未签名。只导入来源可信的音频，确认继续？')) return;
+        }
         final items = SoundClip.bundle(checked.$1);
         status = checked.$2 ? '发布签名已验证 · ' : '未签名 · ';
         if (clips.length + items.length > SoundClip.capacity) {

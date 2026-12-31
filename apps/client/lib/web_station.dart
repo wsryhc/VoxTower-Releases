@@ -132,6 +132,7 @@ extension StationWeb on WebRoom {
     field('remember').checked = false;
     field('password').value = '';
     field('admin-key').value = '';
+    field('admin-otp').value = '';
     field('bind-admin').checked = true;
     accountMode.value = 'guest';
     accountFields();
@@ -155,6 +156,7 @@ extension StationWeb on WebRoom {
     field('account-repeat').value = field('recovery-code').value = '';
     el('recovery-fields').hidden = (!recover).toJS;
     el('admin-field').hidden = recover.toJS;
+    el('otp-field').hidden = recover.toJS;
     if (recover) field('admin-key').value = '';
     el('secret-title').textContent = recover
         ? '新个人密码 · 至少 8 个字符'
@@ -329,6 +331,7 @@ extension StationWeb on WebRoom {
     final station = Station(
       password,
       field('admin-key').value.trim(),
+      otp: field('admin-otp').value.trim(),
       mode: accountMode.value,
       bindAdmin: field('bind-admin').checked,
       takeover: field('takeover').checked,
@@ -365,6 +368,11 @@ extension StationWeb on WebRoom {
   }
 
   void receiveAttachment(String name, Uint8List bytes, String? mime) {
+    if (mime == null &&
+        riskyContainer(name) &&
+        !web.window.confirm('保存 $name？压缩包、文档和插件可能包含不安全内容。请先核对来源。')) {
+      return;
+    }
     final blob = web.Blob(
       [bytes.toJS].toJS,
       web.BlobPropertyBag(type: mime ?? 'application/octet-stream'),

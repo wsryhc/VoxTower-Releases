@@ -16,6 +16,7 @@ import 'room.dart';
 import 'voice_profile.dart';
 import 'voice_store.dart';
 import 'updates.dart';
+import 'local_profile.dart';
 import 'output_route.dart';
 import 'station_widgets.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' show navigator;
@@ -455,7 +456,26 @@ class _LobbyState extends State<Lobby> {
   }
 
   final voice = VoiceStore();
-  late final releases = ReleaseManager(voice.options, saveVoice);
+  late final safety = LocalProfile(voice, book);
+  late final releases = ReleaseManager(voice.options, saveVoice)
+    ..beforeInstall = safety.checkpoint;
+  Future<void> openSafety() async {
+    await Future.wait([voiceReady, bookReady]);
+    if (!mounted) return;
+    await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => SafetyPanel(safety),
+    );
+    if (!mounted) return;
+    setState(() {
+      selection++;
+      stationFields.clearSecrets();
+      profile = voice.options.profile ?? VoiceProfile.noise;
+      microphone = voice.options.microphone;
+    });
+  }
+
   Future<void> showUpdates() async {
     await voiceReady;
     if (!mounted) return;
@@ -464,7 +484,23 @@ class _LobbyState extends State<Lobby> {
       builder: (c) => AlertDialog(
         content: SizedBox(
           width: 410,
-          child: SingleChildScrollView(child: releases.panel()),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.shield_outlined),
+                  label: const Text('安全与备份'),
+                  onPressed: () {
+                    Navigator.pop(c);
+                    unawaited(openSafety());
+                  },
+                ),
+                const SizedBox(height: 12),
+                releases.panel(),
+              ],
+            ),
+          ),
         ),
         actions: [
           TextButton(
@@ -540,8 +576,9 @@ class _LobbyState extends State<Lobby> {
     unawaited(_startup());
   }
 
+  late final Future<void> bookReady = book.load();
   Future<void> _startup() async {
-    await Future.wait([voiceReady, book.load()]);
+    await Future.wait([voiceReady, bookReady]);
     if (!mounted ||
         selection != 0 ||
         starting ||
@@ -745,6 +782,10 @@ class _LobbyState extends State<Lobby> {
             ? Station(
                 stationFields.password.text,
                 stationFields.admin.text.trim(),
+                otp: stationFields.otp.text.trim(),
+                device: defaultTargetPlatform == TargetPlatform.android
+                    ? 'Android'
+                    : 'Windows',
                 mode: stationFields.mode,
                 bindAdmin: stationFields.bindAdmin,
                 takeover: stationFields.takeover,

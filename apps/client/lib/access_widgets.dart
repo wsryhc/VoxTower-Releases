@@ -124,6 +124,44 @@ Future<void> showAccessPanel(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Text(model.hint),
                     ),
+                  if (model.action == 'security')
+                    TextButton.icon(
+                      icon: const Icon(Icons.update),
+                      label: const Text('从 GitHub 核对正式版'),
+                      onPressed: () async {
+                        final client = HttpClient()
+                          ..connectionTimeout = const Duration(seconds: 6);
+                        String result;
+                        try {
+                          final request = await client
+                              .getUrl(Uri.parse(AccessEditor.latestUrl))
+                              .timeout(const Duration(seconds: 8));
+                          request.followRedirects = false;
+                          final response = await request.close().timeout(
+                            const Duration(seconds: 8),
+                          );
+                          if (response.statusCode != 200) {
+                            throw const FormatException();
+                          }
+                          result = model.compareVersion(
+                            await response
+                                .transform(utf8.decoder)
+                                .join()
+                                .timeout(const Duration(seconds: 8)),
+                          );
+                        } catch (_) {
+                          result = '无法访问 GitHub 正式版信息，请稍后重试。';
+                        } finally {
+                          client.close(force: true);
+                        }
+                        if (context.mounted && model.action == 'security') {
+                          refresh(
+                            () =>
+                                model.hint = '$result\n${model.securityStatus}',
+                          );
+                        }
+                      },
+                    ),
                   if (model.action == 'audit' && model.log.isNotEmpty)
                     TextButton.icon(
                       icon: const Icon(Icons.download_outlined),

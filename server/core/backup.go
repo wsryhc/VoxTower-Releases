@@ -20,7 +20,7 @@ var blobPath = regexp.MustCompile(`^files/[a-zA-Z0-9_-]{32}\.blob$`)
 
 func snapshotName(name string) bool {
 	switch name {
-	case "channels.json", "admin.key", "password.txt", "traffic.json", "coordinator.json":
+	case "channels.json", "admin.key", "password.txt", "traffic.json", "security.json", "coordinator.json":
 		return true
 	}
 	return blobPath.MatchString(name)
@@ -39,7 +39,7 @@ func backupStation(dir, dest string) (err error) {
 		return err
 	}
 	names := []string{"channels.json", "admin.key", "password.txt"}
-	for _, name := range []string{"coordinator.json", "traffic.json"} {
+	for _, name := range []string{"coordinator.json", "security.json", "traffic.json"} {
 		if _, e := os.Lstat(filepath.Join(dir, name)); !os.IsNotExist(e) {
 			names = append(names, name)
 		}
@@ -59,6 +59,25 @@ func backupStation(dir, dest string) (err error) {
 			os.Remove(dest)
 		}
 	}()
+	root, e := os.OpenRoot(dir)
+	if e != nil {
+		return e
+	}
+	defer root.Close()
+	// Keep credentials and station settings from the same generation while a live
+	// server is running. These files are replaced atomically by the station.
+	stable := map[string]os.FileInfo{}
+	for _, name := range []string{"password.txt", "admin.key", "channels.json", "coordinator.json"} {
+		info, e := root.Lstat(name)
+		if name == "coordinator.json" && os.IsNotExist(e) {
+			stable[name] = nil
+			continue
+		}
+		if e != nil || !info.Mode().IsRegular() {
+			return errors.New("invalid station snapshot source")
+		}
+		stable[name] = info
+	}
 	w := zip.NewWriter(out)
 	hashes := map[string]string{}
 	for _, name := range names {
@@ -71,9 +90,13 @@ func backupStation(dir, dest string) (err error) {
 		if e != nil {
 			return e
 		}
-		src, e := os.Open(path)
+		src, e := root.Open(name)
 		if e != nil {
 			return e
+		}
+		if current, err := src.Stat(); err != nil || !os.SameFile(info, current) {
+			src.Close()
+			return errors.New("backup source changed")
 		}
 		h := sha256.New()
 		n, e := io.Copy(io.MultiWriter(dst, h), src)
@@ -82,6 +105,15 @@ func backupStation(dir, dest string) (err error) {
 			return fmt.Errorf("unable to snapshot %s", name)
 		}
 		hashes[name] = hex.EncodeToString(h.Sum(nil))
+	}
+	for name, old := range stable {
+		current, e := root.Lstat(name)
+		if old == nil && os.IsNotExist(e) {
+			continue
+		}
+		if e != nil || old == nil || !os.SameFile(old, current) {
+			return errors.New("station changed during snapshot, please retry")
+		}
 	}
 	m, err := w.Create(snapshotManifest)
 	if err != nil {

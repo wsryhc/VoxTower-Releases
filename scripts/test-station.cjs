@@ -19,7 +19,7 @@ if(proxy){
  server.push('-public',base,'-host-key-file',folder+'host.key','-stun-port','18478');
 }
 async function run(){
- core=spawn(path.resolve(legacy?'dist/VoxTower-V20/client/voxtower-core.exe':'dist/voxtower-core.exe'),server,{windowsHide:true});
+ core=spawn(path.resolve(legacy?'dist/VoxTower-V20/client/voxtower-core.exe':(process.env.VOX_TEST_CORE||'dist/voxtower-core.exe')),server,{windowsHide:true});
  core.stderr.pipe(process.stderr);
  await wait(600);
  assert.equal(core.exitCode,null);
@@ -29,9 +29,18 @@ const select=async(p,kind,name)=>{
  if(await p.isVisible('#channel-menu'))await p.click('#channel-menu');
  await p.click('[data-kind="'+kind+'"][data-name="'+name+'"]');
 };
-const has=(p,sel,txt)=>p.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[sel,txt]);
+// Avoid the in-page eval used by waitForFunction under the production CSP.
+async function until(page,predicate,arg,{timeout=13500}={}){
+ const end=Date.now()+timeout;
+ do{
+   if(await page.evaluate(predicate,arg))return;
+   await wait(80);
+ }while(Date.now()<end);
+ throw Error("Timed out waiting for "+predicate.toString()+" "+JSON.stringify(arg));
+}
+const has=(p,sel,txt)=>until(p,([s,t])=>document.querySelector(s)?.textContent.includes(t),[sel,txt]);
 async function manage(page,mode){
- const section=['nodeTraffic','hostSecret','community','communityLimits'].includes(mode)?'临时协调服务':
+ const section=['security','maintenance','rotateAdmin','signOut'].includes(mode)?'安全与维护':['nodeTraffic','hostSecret','community','communityLimits'].includes(mode)?'临时协调服务':
    ['bandwidth','traffic'].includes(mode)?'流量监控与带宽保护':
    ['access','group','assign','dropGroup','previewRole','archive','restore','ban','unban'].includes(mode)?'频道与权限':'常驻服务器设置';
  await page.locator('#management-sections').getByRole('button',{name:section,exact:true}).click();
@@ -135,7 +144,7 @@ async function transferTest(){
 async function networkTest(){
  const p=await login('弱网测试',false);
  await select(p,'voice','大厅');
- await p.waitForFunction(()=>window.links.some(pc=>pc.connectionState==='connected'));
+ await until(p,()=>window.links.some(pc=>pc.connectionState==='connected'));
  await p.evaluate(()=>{
     const pc=window.links.find(c=>c.connectionState==='connected');
     window.testSender=pc.getSenders()[0];
@@ -148,7 +157,7 @@ async function networkTest(){
       return copy;
     }
  });
- const cap=async n=>p.waitForFunction(v=>window.testSender.getParameters().encodings[0].maxBitrate===v,n,{timeout:23000});
+ const cap=async n=>until(p,v=>window.testSender.getParameters().encodings[0].maxBitrate===v,n,{timeout:23000});
  await has(p,'#summary','弱网');
  assert.equal(await p.evaluate(()=>window.testSender.getParameters().encodings[0].maxBitrate),undefined);
  const adaptive=async on=>{
@@ -172,15 +181,15 @@ async function networkTest(){
 async function repairTest(){
  const p=await login('掉线测试',false);
  await select(p,'voice','大厅');
- await p.waitForFunction(()=>window.links.some(pc=>pc.connectionState==='connected'));
+ await until(p,()=>window.links.some(pc=>pc.connectionState==='connected'));
  await p.click('#mute');
- await p.waitForFunction(()=>window.links.some(pc=>pc.getSenders().some(x=>x.track?.enabled)));
+ await until(p,()=>window.links.some(pc=>pc.getSenders().some(x=>x.track?.enabled)));
  await p.evaluate(()=>{
     const pc=window.links.find(c=>c.connectionState==='connected');
     Object.defineProperty(pc,'connectionState',{configurable:true,get:()=>'disconnected'});
     pc.dispatchEvent(new Event('connectionstatechange'));
  });
- await p.waitForFunction(()=>window.links.length>=2&&window.links.at(-1).connectionState==='connected');
+ await until(p,()=>window.links.length>=2&&window.links.at(-1).connectionState==='connected');
  assert(await p.evaluate(()=>window.links.at(-1).getSenders().every(s=>!s.track?.enabled)));
  await has(p,'#summary','大厅');
  await p.evaluate(()=>window.dispatchEvent(new Event('online')));
@@ -306,7 +315,7 @@ async function accountTest(){
  };
  const getCode=message=>message.split('\n\n')[1];
  await admin('policy');
- await a.selectOption('#access-guests','listen');
+ await a.selectOption('#access-guests','listen');await a.check('#access-confirm');
  await save(a);
  await g.waitForSelector('#draft:disabled');
  await u.click('#open-account');
@@ -314,7 +323,7 @@ async function accountTest(){
  await u.fill('#access-repeat','password-one');await save(u);
  await u.waitForSelector('#draft:enabled');
  await admin('access','text:组队');
- await a.check('#access-private');await a.check('#access-members');
+ await a.check('#access-private');await a.check('#access-members');await a.check('#access-confirm');
  await a.click('#access-save');
  await g.waitForSelector('[data-name="组队"]',{state:'detached'});
  await select(u,'text','组队');await has(u,'#chat-title','组队');
@@ -362,6 +371,7 @@ async function accessTest(){
   if(target)await a.selectOption('#access-target',target);
  }
  async function save(){
+  if(await a.isVisible('#access-confirm'))await a.check('#access-confirm');
   await a.click('#access-save');
   await a.waitForSelector('#access-panel',{state:'hidden'});
  }
@@ -403,6 +413,33 @@ async function accessTest(){
 async function main(){
  await run();
  browser=await chromium.launch({channel:'chrome',headless:true,args});
+ if(process.argv.includes('--security')){
+  const a=await login('测试管理员',true);
+  const g=await login('测试来宾',false,360);
+  await has(a,'#count','2 / 20');
+  await a.click('#open-access');
+  await manage(a,'security');
+  await has(a,'#access-fields','核心 V'+(process.env.VOX_EXPECT_CORE || '38'));
+  const header=await a.request.get(base);
+  assert(header.headers()['content-security-policy'].includes("'sha256-"));
+  assert(!(await a.textContent('#access-fields')).includes(secret('admin.key')));
+  for(const width of [360,1140]){
+   await a.setViewportSize({width,height:780});
+   for(const action of ['security','maintenance','rotateAdmin','signOut']){
+    await manage(a,action);
+    assert(await a.locator('#access-panel').evaluate(p=>p.scrollWidth<=p.clientWidth+1));
+   }
+  }
+  await a.check('#access-confirm');await a.click('#access-save');
+  await has(a,'#account-result','已断开');
+  await has(a,'#count','1 / 20');await a.click('#access-close');
+  await a.click('#open-access');await manage(a,'maintenance');
+  await a.check('#access-closed');await a.fill('#access-message','测试维护');
+  await a.check('#access-confirm');await a.click('#access-save');await has(a,'#account-result','已开启');
+  await g.goto(base+'/#server');await g.fill('#nick','guest');await g.fill('#password',secret('password.txt'));await g.click('#join');await has(g,'#error','测试维护');
+  console.log('OK: CSP, mobile/desktop security forms, remote logout and maintenance');
+  return;
+ }
  if(process.argv.includes('--sections')){
    const admin=await login('管理测试',true);
    await admin.click('#open-access');
@@ -437,25 +474,25 @@ async function main(){
    }
    for(const p of [a,b])await select(p,'voice','大厅');
    for(const p of [b,a]){
-     await p.waitForFunction(()=>window.links.filter(c=>c.connectionState==='connected').length===2);
+     await until(p,()=>window.links.filter(c=>c.connectionState==='connected').length===2);
      await p.click('#mute');
-     await p.waitForFunction(()=>window.links.some(c=>c.connectionState==='connected'&&c.getSenders().some(x=>x.track?.enabled)));
+     await until(p,()=>window.links.some(c=>c.connectionState==='connected'&&c.getSenders().some(x=>x.track?.enabled)));
      // Keep the old signalling socket alive while changing network.
      await p.evaluate(()=>{
        window.prior=window.links.length;
        window.dispatchEvent(new Event('offline'));window.dispatchEvent(new Event('online'));
      });
-     await p.waitForFunction(()=>window.links.slice(window.prior).filter(c=>c.connectionState==='connected').length===2);
+     await until(p,()=>window.links.slice(window.prior).filter(c=>c.connectionState==='connected').length===2);
      assert(await p.evaluate(()=>window.links.slice(window.prior).every(c=>c.getSenders().every(x=>!x.track?.enabled))));
      await has(p,'#summary','大厅');
      await has(p,'#count','2 / 20');
      await p.click('#mute');
-     await p.waitForFunction(()=>window.links.slice(window.prior).some(c=>c.getSenders().some(x=>x.track?.enabled)));
+     await until(p,()=>window.links.slice(window.prior).some(c=>c.getSenders().some(x=>x.track?.enabled)));
      await p.click('#mute');
    }
    await a.click('#leave');await has(b,'#count','1 / 20');
    await a.goto(base+'/');await a.reload();await a.click('#open-server');
-   await a.waitForFunction(()=>document.querySelector('#password').value.length>0);
+   await until(a,()=>document.querySelector('#password').value.length>0);
    await a.check('#auto-connect');await a.click('#join');await a.waitForSelector('#room:visible');
    await a.click('#leave');await has(b,'#count','1 / 20');
    await a.reload();await a.waitForSelector('#room:visible');await has(a,'#count','2 / 20');
@@ -572,7 +609,7 @@ async function main(){
  for(const p of [a,b,c])await select(p,'voice','大厅');
  try{
   for(const p of [a,b,c]){
-   await p.waitForFunction(()=>window.links.filter(pc=>pc.connectionState==='connected').length===3);
+   await until(p,()=>window.links.filter(pc=>pc.connectionState==='connected').length===3);
    await p.click('#mute');
    await p.waitForSelector('#members .self-voice.talking',{state:'attached'});
    await p.waitForSelector('#channels .occupant.self-voice.talking',{state:'attached'});
@@ -600,10 +637,10 @@ async function main(){
  await localMix.click();
  await a.locator('#personal').fill('35');
  await a.click('#volume-save');
- await a.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===.35));
+ await until(a,()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===.35));
  await localMix.click();
  await a.click('#personal-mute');
- await a.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===0));
+ await until(a,()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===0));
  assert.equal(await localMix.innerText(),'本机静音');
  await target('成员甲').click({button:'right'});
  await action('连接信息');
@@ -624,14 +661,14 @@ async function main(){
  await target('成员乙').click({button:'right'});
  a.once('dialog',d=>d.accept());
  await action('踢出语音频道');
- await c.waitForFunction(()=>window.links.every(pc=>pc.connectionState!=='connected'));
+ await until(c,()=>window.links.every(pc=>pc.connectionState!=='connected'));
  await c.fill('#draft','仍能聊天');
  await c.click('#send');
  await has(c,'#messages','仍能聊天');
  console.log('OK: targeted info, private poke, voice ejection preserves text');
  await select(c,'voice','游戏');
- await a.waitForFunction(()=>window.links.filter(pc=>pc.connectionState==='connected').length===2);
- await c.waitForFunction(()=>window.links.filter(pc=>pc.connectionState==='connected').length===1);
+ await until(a,()=>window.links.filter(pc=>pc.connectionState==='connected').length===2);
+ await until(c,()=>window.links.filter(pc=>pc.connectionState==='connected').length===1);
  assert.equal(await c.innerText('#mute'),'开麦');
  await a.locator('#members li').filter({hasText:'成员甲'}).locator('.moderate').click();
  await action('禁言');
@@ -657,7 +694,7 @@ async function main(){
  await select(b,'voice','大厅');
  await b.waitForSelector('#mute:enabled');
  assert.equal(await b.innerText('#mute'),'开麦');
- await a.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===0));
+ await until(a,()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===0));
  console.log('OK: restart, personal mute restored, history, muted reconnect, kick');
  const inbox=async p=>{
    await p.click('#chat-tools');
@@ -677,7 +714,7 @@ async function main(){
  await a.click('#inbox-close');
  await a.click('#mixer');
  await a.locator('#mic-gain').fill('225');
- await a.waitForFunction(()=>!document.querySelector('#mic-gain').disabled && document.querySelector('#gain-label').textContent==='225%');
+ await until(a,()=>!document.querySelector('#mic-gain').disabled && document.querySelector('#gain-label').textContent==='225%');
  await a.check('#gate');
  await a.waitForSelector('#gate:enabled');
  await a.click('[data-tab="1"]');
@@ -702,25 +739,25 @@ async function main(){
  await a.click('.bookmark button:first-child');
  await a.waitForSelector('#room:visible');
  await a.waitForSelector('#draft:enabled');
- await a.waitForFunction(()=>document.querySelector('#gain-label').textContent==='225%' && document.querySelector('#gate').checked);
+ await until(a,()=>document.querySelector('#gain-label').textContent==='225%' && document.querySelector('#gate').checked);
  assert.equal(await a.inputValue('#volume'),'70');
  assert.equal(await a.getAttribute('#ptt','aria-pressed'),'true');
  await select(a,'voice','大厅');
  await has(a,'#mute','按住说话');
  assert.equal(await a.innerText('#mute'),'按住说话');
  assert(await a.evaluate(()=>window.links.every(pc=>pc.getSenders().every(s=>!s.track?.enabled))));
- await a.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===0));
+ await until(a,()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===0));
  await localMix.click();
  assert((await a.innerText('#personal-scope')).includes('35%'));
  await a.click('#personal-mute');
- await a.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&Math.abs(e.volume-.245)<.0001));
+ await until(a,()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&Math.abs(e.volume-.245)<.0001));
  await select(a,'voice','游戏');
  await has(a,'#summary','游戏');
  await select(a,'voice','大厅');
- await a.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&Math.abs(e.volume-.245)<.0001));
+ await until(a,()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&Math.abs(e.volume-.245)<.0001));
  await localMix.click();
  await a.click('#personal-reset');
- await a.waitForFunction(()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===.7));
+ await until(a,()=>[...document.querySelectorAll('audio')].some(e=>e.srcObject&&e.volume===.7));
  console.log('OK: saved mic gain, gate, output volume, PTT and muted member at login, unmute, move, reset');
  assert.equal(await a.locator('[data-add]').count(),0);
  await has(a,'#jump-chat','@ 1 条未读');

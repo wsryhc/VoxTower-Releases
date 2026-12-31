@@ -8,7 +8,7 @@ import (
 )
 
 func TestMemberTools(t *testing.T) {
-	s, e := newStation(t.TempDir(), nil)
+	s, e := newStation(stationTestDir(t), nil)
 	if e != nil {
 		t.Fatal(e)
 	}

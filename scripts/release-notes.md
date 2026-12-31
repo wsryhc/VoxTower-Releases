@@ -1,17 +1,28 @@
-## V36 · 自定义背景、图标和进出提示
+## V38 · 客户端加密备份与服务器安全管理
 
-![VoxTower 星波夜空主题和星屑图标，模拟会话](https://raw.githubusercontent.com/wsryhc/VoxTower-Releases/v36/docs/images/starwave.webp)
+本次同时更新 Windows、Android、网页和自建服务端，包含 V37 测试版的服务器改动。使用 V36 的用户可以直接升级。
 
-- **三端外观**　首页点调色板或「外观」即可选本地图片，也可只换配色。支持背景定位、暗色遮罩、模糊、面板和消息气泡透明度。设置只在本地保存。
-- **Windows 与 Android**　支持横竖屏双图主题、49 个可替换图标位置和成员进出提示。安装前可预览主题和图标。个人背景优先，想看完整主题可选「使用插件原样」并保存。
-- **体验示例**　下载 [插件示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/download/v36/VoxTower-Plugin-Examples.zip)，解压后在「插件 → 从文件安装」分别选择 `starwave.voxpack` 和 `star-icons.voxpack`。试用过旧图标包的用户请再次导入，确认替换。可选的 `arrival.voxpack` 会替换当前提示音包。
-- **网页用户**　在首页「外观」或「设置 → 外观」中选择图片。示例 ZIP 的 wallpapers 目录提供横竖屏原图。浏览器不安装主题和图标包。
-- **站点升级**　V34、V35 核心可继续使用。备份网页目录，将 [VoxTower-Web-V36.zip](https://github.com/wsryhc/VoxTower-Releases/releases/download/v36/VoxTower-Web-V36.zip) 中的 voxtower.js 和 index.html 依次替换，刷新确认显示 Web V36。V33 及更早的站点建议备份后完整升级。
+### 下载与安装
 
-### 下载与升级
+| 平台 | 选哪个文件 |
+| --- | --- |
+| Windows x64 | [安装程序](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Setup-x64.exe) · [便携版](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Windows.zip) |
+| Android | [ARM64](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Android-arm64-v8a.apk) · [ARMv7](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Android-armeabi-v7a.apk) · [x86_64](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Android-x86_64.apk) · [通用包](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Android.apk) |
+| 自建服务器 | [Linux x64 / 宝塔](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Baota-linux-amd64.zip) · [Windows Server x64](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Server-Windows-x64.zip) · [独立网页](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Web-V38.zip) |
 
-- Windows 和 Android 请覆盖安装，保留现有收藏和设置。无需卸载或清除数据。
-- EXE、ZIP 和 APK 的哈希包含在签名更新清单中。Windows EXE 暂无 Authenticode 签名，系统可能显示未知发布者。
-- [自建指南](https://github.com/wsryhc/VoxTower-Releases/blob/v36/deploy/SELF-HOSTING.md) · [插件教程](https://github.com/wsryhc/VoxTower-Releases/blob/v36/plugins/README.md) · [使用许可 1.1](https://github.com/wsryhc/VoxTower-Releases/blob/v36/LICENSE)。允许自建服务器收费托管，未经授权不得销售软件、对软件功能收费或利用官方公益资源收费。
-- Windows 公益房主可手动下载独立的 WSRYHC.voxpass 后导入，仍在有效期的旧版签名凭据可继续使用。访客只需邀请链接。
-- Android 安装一个 APK 即可。通常选择 arm64-v8a，旧 32 位系统选择 armeabi-v7a，模拟器可选 x86_64，不确定时用通用包。沿用测试版安装证书。
+**保留原应用数据，直接覆盖安装。** 安卓手机通常选 ARM64，安装一个 APK 即可。Android 13 及以上采用轮换后的发布证书，旧系统继续使用原证书。遇到签名冲突，请先核对包的来源并保留原应用。Windows 安装程序没有 Authenticode 签名，系统可能提示未知发布者。
+
+### 主要变化
+
+- **换设备**　在首页打开「安全与备份」，用独立口令导出声音偏好、成员音量与收藏。登录密码默认不导出。Windows 和 Android 从 V38 开始，会在导入或应用内安装更新前保存本机设置恢复点。
+- **插件与附件**　原生端支持逐个停用插件和只启用发布签名已验证的插件。网页可限制临时音效包。三端会检查危险文件名、常见程序和脚本特征以及图片尺寸。
+- **应用更新**　增加版本回退拦截和安装前复核。Android 还会核对包名、版本与签名历史。
+- **服务器管理**　在「服务器管理 → 安全与维护」查看状态、结束在线会话、设置维护模式或轮换管理员密钥。站长可启用动态验证码、凭据保护和加密备份。
+
+### 站长升级
+
+- **V36 或更早版本**　先备份数据和配置，再使用完整部署包。标准 Linux 站点在新包解压目录运行 `sudo bash update.sh`。重启将中断通话并结束临时房。请将备份口令及启用的主密钥单独保存。
+- **已使用 V37 核心**　可保留原核心，同时替换网页的 `voxtower.js` 和 `index.html`，刷新后检查 Web V38 标记。
+- **公益开房**　Windows 房主可单独下载并导入 WSRYHC.voxpass。仍在有效期内的旧签名凭据可继续使用，访客只需邀请链接。
+
+[使用指南](https://github.com/wsryhc/VoxTower-Releases/blob/v38/GUIDE.md) · [自建与恢复](https://github.com/wsryhc/VoxTower-Releases/blob/v38/deploy/SELF-HOSTING.md) · [插件教程](https://github.com/wsryhc/VoxTower-Releases/blob/v38/plugins/README.md) · [插件示例](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Plugin-Examples.zip) · [使用许可](https://github.com/wsryhc/VoxTower-Releases/blob/v38/LICENSE)

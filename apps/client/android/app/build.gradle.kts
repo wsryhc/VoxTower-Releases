@@ -56,8 +56,8 @@ android {
     sourceSets.getByName("main").assets.srcDir("../../native/notices")
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Intermediate package only. Build-Android.ps1 signs distributed APKs
+            // with the release lineage and verifies them before packaging.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

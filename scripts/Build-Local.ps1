@@ -1,10 +1,13 @@
 [CmdletBinding()]
-param([switch]$Android, [switch]$SkipBuild, [switch]$WebOnly, [switch]$SideBySide)
+param([switch]$Preview, [switch]$Android, [switch]$SkipBuild, [switch]$WebOnly, [switch]$SideBySide)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$dest = Join-Path $root 'dist\VoxTower-local'
+$outputDir = Join-Path $root 'dist'
+if ($Preview) { $outputDir = Join-Path $outputDir 'V38-test' }
+New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
+$dest = Join-Path $outputDir 'VoxTower-local'
 if ($SideBySide) {
-    $dest = Join-Path $root 'dist\VoxTower-V36'
+    $dest = Join-Path $outputDir 'VoxTower-V38'
 }
 function Assert-ToolSuccess([string]$stage) {
     if ($LASTEXITCODE -ne 0) { throw "$stage failed with exit code $LASTEXITCODE" }
@@ -16,7 +19,7 @@ if (-not $SkipBuild -and -not $WebOnly) {
     try {
         & $go test -buildvcs=false ./...
         Assert-ToolSuccess 'Go tests'
-        & $go build -trimpath -ldflags '-s -w' -buildvcs=false -o "$root\dist\voxtower-core.exe" .
+        & $go build -trimpath -ldflags '-s -w' -buildvcs=false -o "$outputDir\voxtower-core.exe" .
         Assert-ToolSuccess 'Go build'
     } finally { Pop-Location }
     Push-Location (Join-Path $root 'apps\client')
@@ -30,7 +33,7 @@ if (-not $SkipBuild -and -not $WebOnly) {
         flutter build windows --release --no-pub
         Assert-ToolSuccess 'Windows build'
         if ($Android) {
-            & "$PSScriptRoot\Build-Android.ps1"
+            & "$PSScriptRoot\Build-Android.ps1" -Preview:$Preview
         }
     } finally { Pop-Location }
 }
@@ -50,7 +53,7 @@ if (-not $WebOnly) {
 New-Item -ItemType Directory -Force -Path "$dest\client","$dest\web" | Out-Null
 if (-not $WebOnly) {
     Copy-Item -Path "$client\windows\x64\runner\Release\*" -Destination "$dest\client" -Recurse -Force
-    $coreSource = "$root\dist\voxtower-core.exe"
+    $coreSource = "$outputDir\voxtower-core.exe"
     $coreDest = "$dest\client\voxtower-core.exe"
     # An unchanged coordinator may be serving a live room.
     if (!(Test-Path -LiteralPath $coreDest) -or
@@ -71,12 +74,13 @@ New-Item -ItemType Directory -Force -Path "$dest\deploy\baota" | Out-Null
 Copy-Item -LiteralPath "$root\deploy\SELF-HOSTING.md" -Destination "$dest\deploy" -Force
 Copy-Item -LiteralPath "$root\deploy\baota\README.md" -Destination "$dest\deploy\baota" -Force
 Copy-Item -LiteralPath "$client\site\voxtower.js","$client\site\index.html" -Destination "$dest\web" -Force
-if ($Android) {
-    Copy-Item -LiteralPath "$client\app\outputs\flutter-apk\app-release.apk" -Destination "$root\dist\VoxTower-Android.apk" -Force
+# The Flutter output is an intermediate APK. Only Build-Android may produce distribution APKs.
+if ($Android -and !(Test-Path -LiteralPath "$outputDir\VoxTower-Android.apk")) {
+    throw 'Missing Android package. Run Build-Android.ps1 first.'
 }
 # Never package stale Flutter Web assets left in a previously used web root.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zipPath = Join-Path $root 'dist\VoxTower-local.zip'
+$zipPath = Join-Path $outputDir 'VoxTower-local.zip'
 $stream = [IO.File]::Create("$zipPath.tmp")
 try {
     $archive = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create)
@@ -97,7 +101,7 @@ Write-Output "Local bundle: $dest\Start-Local.cmd"
 
 # Public archives are built from an explicit allowlist, never a user's installation directory.
 if ($SideBySide -and -not $WebOnly) {
-    $publicPath = Join-Path $root 'dist\VoxTower-Windows.zip'
+    $publicPath = Join-Path $outputDir 'VoxTower-Windows.zip'
     $publicFiles = @('Start-Local.cmd','Register-Packs.cmd','RNNoise.txt','web/index.html','web/voxtower.js',
         'plugins/board-signed.voxpack','plugins/chimes.voxpack','plugins/language.voxpack',
         'plugins/night.voxpack','plugins/replies.voxpack','plugins/arrival.voxpack','plugins/starwave.voxpack','plugins/star-icons.voxpack',

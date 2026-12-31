@@ -19,11 +19,14 @@ type negotiationBudget struct {
 }
 
 func (b *negotiationBudget) grant(n int, now time.Time) bool {
-	const burst = 96 * 1024
+	return b.grantAt(n, now, 48*1024)
+}
+func (b *negotiationBudget) grantAt(n int, now time.Time, rate float64) bool {
+	burst := rate * 2
 	if b.last.IsZero() {
 		b.remaining = burst
 	} else {
-		b.remaining = min(burst, b.remaining+now.Sub(b.last).Seconds()*48*1024)
+		b.remaining = min(burst, b.remaining+now.Sub(b.last).Seconds()*rate)
 	}
 	b.last = now
 	if n <= 0 || float64(n) > b.remaining {

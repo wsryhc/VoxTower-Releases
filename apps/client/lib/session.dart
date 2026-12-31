@@ -178,6 +178,11 @@ class Session {
         warnFile('请检查文件名，选择不超过 $limitMiB MiB 的非空文件。');
         return;
       }
+      final problem = blockedAttachment(name, bytes);
+      if (problem != null) {
+        warnFile(problem);
+        return;
+      }
       try {
         bytes = cleanPhoto(name, bytes);
       } on FormatException catch (e) {
@@ -200,6 +205,11 @@ class Session {
     if (ended) return;
     if (!validFileName(name) || data.isEmpty || data.length > directLimit) {
       warnFile('附件名称或大小无效。');
+      return;
+    }
+    final problem = blockedAttachment(name, data);
+    if (problem != null) {
+      warnFile(problem);
       return;
     }
     final mime = preview ? previewType(name, data) : null;

@@ -8,7 +8,7 @@ import (
 )
 
 func TestChannelDelegation(t *testing.T) {
-	dir := t.TempDir()
+	dir := stationTestDir(t)
 	s, e := newStation(dir, nil)
 	if e != nil {
 		t.Fatal(e)
@@ -77,7 +77,7 @@ func TestChannelDelegation(t *testing.T) {
 	}
 }
 func TestResumedAttachmentAndDailyTraffic(t *testing.T) {
-	dir := t.TempDir()
+	dir := stationTestDir(t)
 	s, e := newStation(dir, nil)
 	if e != nil {
 		t.Fatal(e)

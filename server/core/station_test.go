@@ -12,7 +12,7 @@ import (
 )
 
 func TestStationLogin(t *testing.T) {
-	s, e := newStation(t.TempDir(), nil)
+	s, e := newStation(stationTestDir(t), nil)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -51,7 +51,7 @@ func TestStationLogin(t *testing.T) {
 	}
 }
 func TestStationData(t *testing.T) {
-	dir := t.TempDir()
+	dir := stationTestDir(t)
 	s, err := newStation(dir, nil)
 	if err != nil {
 		t.Fatal(err)

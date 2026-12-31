@@ -1,8 +1,11 @@
 [CmdletBinding()]
-param()
+param([switch]$Preview,[switch]$Development)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-New-Item -ItemType Directory -Force -Path "$root\dist" | Out-Null
+$dest=Join-Path $root 'dist'
+if($Preview){$dest=Join-Path $dest 'V38-test'}
+if($Development){$dest=Join-Path $dest 'android-development'}
+New-Item -ItemType Directory -Force -Path $dest | Out-Null
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Push-Location "$root\apps\client"
 try {
@@ -30,7 +33,8 @@ try {
                 }
             }
         } finally { $z.Dispose() }
-        Copy-Item -LiteralPath $apk -Destination "$root\dist\$out" -Force
+        if($Development){ Copy-Item -LiteralPath $apk -Destination "$dest\$out" -Force }
+        else { & "$PSScriptRoot\Sign-Android.ps1" -InputApk $apk -OutputApk "$dest\$out" }
         Write-Output "Verified $out"
     }
 } finally { Pop-Location }

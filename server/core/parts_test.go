@@ -10,7 +10,7 @@ import (
 )
 
 func TestStationParts(t *testing.T) {
-	s, e := newStation(t.TempDir(), nil)
+	s, e := newStation(stationTestDir(t), nil)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -105,7 +105,7 @@ func TestStationParts(t *testing.T) {
 }
 func TestMediaSnapshot(t *testing.T) {
 	conn := &trafficConn{}
-	s, e := newStation(t.TempDir(), &audioRouter{traffic: conn})
+	s, e := newStation(stationTestDir(t), &audioRouter{traffic: conn})
 	if e != nil {
 		t.Fatal(e)
 	}

@@ -176,6 +176,7 @@ func (s *station) authorize(p *stationClient, c instruction) string {
 	} else if c.Mode == "login" {
 		_, ok := derivePassword(c.Secret, old)
 		if old == "" || !ok {
+			s.noteFailure(p, "账号验证失败")
 			time.Sleep(700 * time.Millisecond)
 			return "账号或个人密码不正确，或服务繁忙。"
 		}
@@ -209,6 +210,17 @@ func (s *station) authorize(p *stationClient, c instruction) string {
 		return "服务器在线人数已达 20 人。"
 	}
 	existing := s.accountName(p.name)
+	if s.generation != p.generation {
+		return "服务器凭据已变更，请重新登录。"
+	}
+	privileged := p.admin || (c.Mode == "login" && existing == p.name && s.db.Accounts[existing].Hash == old && s.bound(p.name))
+	if s.db.Maintenance != "" && !privileged && !continued {
+		return "维护中 · " + s.db.Maintenance
+	}
+	if privileged && !(continued && previous.admin) && !s.checkOTP(c.OTP, time.Now()) {
+		s.failed(p.ip, "管理员动态码验证失败", time.Now())
+		return "管理员需要有效的 6 位动态码，请使用验证器的新验证码。"
+	}
 	switch c.Mode {
 	case "register":
 		if !p.admin && s.db.Closed {
@@ -272,6 +284,9 @@ func (s *station) authorize(p *stationClient, c instruction) string {
 		s.disconnect(previous, "账号已在另一台设备接替登录，本次连接已结束。")
 	}
 	s.clients[p.name] = p
+	if p.admin && !continued {
+		s.record("管理员登录", time.Now())
+	}
 	p.send(frame{"type": "welcome", "handoff": p.handoff, "continued": continued, "channelTools": true, "resumeTools": true, "partTools": true, "readTools": p.syncRead && p.chat, "managementTools": true, "bound": p.registered && s.bound(p.name), "admin": p.admin, "memberTools": true, "voiceTools": true, "layoutTools": true, "chatTools": true, "accessTools": true, "accountTools": true, "hasRecovery": p.registered && s.db.Accounts[p.name].Recovery != "", "registered": p.registered, "name": p.name, "self": p.memberID})
 	s.state()
 	s.history(p)

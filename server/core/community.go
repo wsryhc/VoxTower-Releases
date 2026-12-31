@@ -141,7 +141,7 @@ func (h *hub) sweepCommunity(now time.Time) {
 func (h *hub) summary() frame {
 	h.Lock()
 	defer h.Unlock()
-	count, people := 0, 0
+	count, people, publicPeople := 0, 0, 0
 	for _, r := range h.rooms {
 		if r.community {
 			count++
@@ -149,10 +149,13 @@ func (h *hub) summary() frame {
 		for _, p := range r.members {
 			if p.admitted && !p.closed {
 				people++
+				if r.community {
+					publicPeople++
+				}
 			}
 		}
 	}
-	return frame{"available": h.public == sponsorOrigin, "public": h.public != "", "enabled": h.config.Enabled, "community": count, "rooms": len(h.rooms), "cap": maxCommunity, "clients": people, "connections": h.meter.online.Load(), "total": h.meter.read()}
+	return frame{"available": h.public == sponsorOrigin, "public": h.public != "", "enabled": h.config.Enabled, "community": count, "rooms": len(h.rooms), "cap": maxCommunity, "private": len(h.rooms) - count, "communityClients": publicPeople, "privateClients": people - publicPeople, "privateCreated": h.privateCreated, "clients": people, "connections": h.meter.online.Load(), "total": h.meter.read()}
 }
 func saveSetting(dir, name string, raw []byte) bool {
 	f, e := os.CreateTemp(dir, ".change-")
@@ -190,10 +193,11 @@ func (s *station) changeNode(p *stationClient, c instruction) frame {
 	}
 	switch c.Mode {
 	case "serverPassword":
-		if !saveSetting(s.dir, "password.txt", []byte(key+"\n")) {
+		if !storeSecret(s.dir, "password.txt", key) {
 			return accountError("密码保存失败。")
 		}
 		s.pass = key
+		s.generation++
 	case "hostSecret":
 		if h.public == "" || strings.IndexFunc(key, unicode.IsSpace) >= 0 || utf8.RuneCountInString(key) < 20 {
 			return accountError("仅限公网站点，私人开房密钥至少 20 个字符，不能有空格。")

@@ -12,7 +12,7 @@ import (
 
 func TestSessionHandoff(t *testing.T) {
 	for _, mode := range []string{"guest", "register"} {
-		s, err := newStation(t.TempDir(), nil)
+		s, err := newStation(stationTestDir(t), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -68,7 +68,7 @@ func TestSessionHandoff(t *testing.T) {
 	}
 }
 func TestEgressGuard(t *testing.T) {
-	s, err := newStation(t.TempDir(), nil)
+	s, err := newStation(stationTestDir(t), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestEgressGuard(t *testing.T) {
 	}
 }
 func TestPrivateSnapshot(t *testing.T) {
-	root := t.TempDir()
+	root := stationTestDir(t)
 	dir := filepath.Join(root, "station")
 	s, err := newStation(dir, nil)
 	if err != nil {

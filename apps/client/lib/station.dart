@@ -42,10 +42,13 @@ class Station {
     this.mode = 'guest',
     String secret = '',
     this.recoveryCode = '',
+    this.otp = '',
+    this.device = 'Web',
     this.bindAdmin = true,
     this.takeover = false,
   }) : _secret = mode == 'guest' ? '' : secret;
-  String mode, _secret, recoveryCode;
+  String mode, _secret, recoveryCode, otp;
+  final String device;
   final bool takeover;
   bool bindAdmin, managementTools = false, bound = false, uploadsOff = false;
   int historyLimit = 100, fileMinutes = 60, fileMiB = 2, _serial = 0;
@@ -133,6 +136,9 @@ class Station {
       if (result['auditFailed'] == true) return '已生效，但操作日志保存失败。';
       return switch (result['mode']) {
         'community' => data['closed'] == true ? '已暂停新建公益房。' : '已开放公益开房。',
+        'maintenance' => data['closed'] == true ? '维护模式已开启。' : '已恢复正常登录。',
+        'signOut' => '已断开目标会话。',
+        'rotateAdmin' => '管理员密钥已轮换，请重新登录。',
         'hostSecret' => '私人开房密钥已更换，已开房间不受影响。',
         'backup' =>
           '一次性恢复码 · 仅显示一次\n\n${result["code"]}\n\n请单独保管。旧码已失效，使用后需重新生成。',
@@ -616,6 +622,8 @@ class Station {
         if (mode != 'guest') 'secret': _secret,
         if (mode == 'recover') 'code': recoveryCode,
         'adminKey': _adminKey,
+        'device': device,
+        if (otp.isNotEmpty) 'otp': otp,
         'bindAdmin':
             bindAdmin &&
             _adminKey.isNotEmpty &&
@@ -733,6 +741,7 @@ class Station {
         readTools = m['readTools'] == true;
         managementTools = m['managementTools'] == true;
         bound = m['bound'] == true;
+        otp = '';
         if (bound) _adminKey = '';
         accountTools = m['accountTools'] == true;
         hasRecovery = m['hasRecovery'] == true;
@@ -962,6 +971,7 @@ class Station {
 
   void dispose() {
     _repair?.cancel();
+    otp = '';
     recoveryCode = '';
     _cancelAccount();
     _cancelInfo();

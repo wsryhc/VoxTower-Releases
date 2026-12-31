@@ -299,6 +299,23 @@ class MainActivity : FlutterActivity() {
                         val file=java.io.File(call.arguments as String).canonicalFile
                         require(file.parentFile==java.io.File(cacheDir,"vt-updates").canonicalFile &&
                             Regex("VoxTower-[0-9]+[.]apk").matches(file.name) && file.isFile)
+                        @Suppress("DEPRECATION")
+                        fun verifyUpdate(){
+                            val flags=if(android.os.Build.VERSION.SDK_INT>=28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES else android.content.pm.PackageManager.GET_SIGNATURES
+                            val current=packageManager.getPackageInfo(packageName,flags)
+                            val next=requireNotNull(packageManager.getPackageArchiveInfo(file.path,flags))
+                            require(next.packageName==packageName)
+                            if(android.os.Build.VERSION.SDK_INT>=28){
+                                val active=requireNotNull(current.signingInfo).apkContentsSigners.single()
+                                val signing=requireNotNull(next.signingInfo)
+                                require(!signing.hasMultipleSigners() && signing.signingCertificateHistory.contains(active))
+                                require(next.longVersionCode>current.longVersionCode)
+                            }else{
+                                require(current.signatures!!.single()==next.signatures!!.single())
+                                require(next.versionCode>current.versionCode)
+                            }
+                        }
+                        verifyUpdate()
                         val uri=androidx.core.content.FileProvider.getUriForFile(this,packageName+".updates",file)
                         startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW)
                             .setDataAndType(uri,"application/vnd.android.package-archive")

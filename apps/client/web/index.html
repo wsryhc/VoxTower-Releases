@@ -453,6 +453,7 @@
     html.wall #messages p:not(:hover):not(.highlight){background-color:var(--bubble)}
     @media(min-width:781px){html.wall .nav{background:var(--sidebar)}html.wall .people{background:var(--members)}}
     @media(max-width:440px){#playback .tabs button .glyph{display:none}#home header small{display:none}}
+    #safety{width:min(440px,94vw);max-height:88dvh;overflow:auto} #safety[open]{display:grid;gap:14px} #safety p{font-size:14px;line-height:1.6;margin:0} #safety .row{flex-wrap:wrap} #safety-open{margin:6px 0 12px;width:100%}
   </style>
 </head>
 <body>
@@ -465,10 +466,10 @@
       </div>
 
       <nav><button id="new-server">添加服务器</button><button id="new-room">加入临时房</button></nav>
-      <h3>服务器收藏</h3>
+      <button type="button" class="secondary" id="safety-open">安全与备份</button><h3>服务器收藏</h3>
       <div id="favorites"></div>
       <small id="book-error" role="alert" hidden></small>
-      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V36</small></div></div>
+      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V38</small></div></div>
     </aside>
     <div class="chat">
       <header class="row"><button id="menu" class="mobile secondary" aria-label="服务器与收藏">☰</button><h2>聊天</h2><button class="secondary" id="looks-home">外观</button><small>●　未连接</small></header>
@@ -509,7 +510,7 @@
   </section>
   <div id="lobby" hidden>
     <section class="card" role="dialog" aria-modal="true" aria-labelledby="entry-title">
-      <div class="row"><h2 id="entry-title">加入临时房</h2><span class="build">Web V36</span><button id="dismiss" aria-label="关闭">×</button></div>
+      <div class="row"><h2 id="entry-title">加入临时房</h2><span class="build">Web V38</span><button id="dismiss" aria-label="关闭">×</button></div>
       <div id="kinds"><button type="button" id="temporary" aria-pressed="true">加入临时房</button><button type="button" id="permanent" aria-pressed="false">常驻服务器</button></div>
       <form id="entry" autocomplete="off">
         <label class="field">你的昵称<input id="nick" placeholder="输入昵称" maxlength="48" required></label>
@@ -522,6 +523,7 @@
             <div id="recovery-fields" hidden><label class="field">确认新密码<input id="account-repeat" type="password" autocomplete="off"></label><label class="field">恢复码或管理员临时码<input id="recovery-code" type="password" autocomplete="off"></label></div>
             <label class="field">服务器密码<input type="password" id="password" autocomplete="off"></label>
             <label class="field" id="admin-field">管理员密钥（可选）<input type="password" id="admin-key" autocomplete="off"></label>
+            <label class="field" id="otp-field">管理员动态码（仅开启验证时）<input type="password" inputmode="numeric" maxlength="6" id="admin-otp" autocomplete="off"></label>
             <label id="takeover-row" class="row switch" hidden><span>在此设备接替登录<small>断开旧设备的通话，新设备需手动加入语音。仅本次有效。</small></span><input type="checkbox" id="takeover"></label>
             <label id="bind-row" class="row switch" hidden><span>将管理员权限绑定到此账号<small>只给自己的账号绑定，其他设备登录也有管理权限</small></span><input type="checkbox" id="bind-admin" checked></label>
             <label class="row switch"><span><span id="remember-title">收藏并记住服务器密码</span><small>仅限此浏览器，管理员密钥不保存</small></span><input type="checkbox" id="remember"></label>
@@ -678,6 +680,17 @@
      <div class="row"><button class="secondary" id="look-reset">恢复默认</button><button id="look-save" style="margin-left:auto">保存外观</button></div>
    </section>
    <p class="warning" id="settings-note" hidden></p>
+ </dialog>
+ <dialog id="safety" aria-labelledby="safety-title">
+  <div class="row"><h2 id="safety-title">安全与备份</h2><button class="secondary" id="backup-done">完成</button></div>
+  <p>加密迁移声音偏好、成员音量和收藏。只在可信的网站导入自己的备份。含其他站点密码的备份请用原生客户端恢复。</p>
+  <label class="field">独立备份口令 · 至少 12 个字符<input type="password" id="backup-pass" autocomplete="off"></label>
+  <label class="field">再次输入口令 · 仅导出需要<input type="password" id="backup-again" autocomplete="off"></label>
+  <label class="row switch"><span>包含本站登录密码<small>默认不导入或导出密码。不会包含管理员密钥。</small></span><input type="checkbox" id="backup-login"></label>
+  <div class="row"><button id="backup-export">导出加密备份</button><button id="backup-import" class="secondary">导入备份</button><input type="file" id="backup-file" accept=".vtbackup" hidden></div>
+  <label class="row switch"><span>只允许已签名的音效包<small>对之后导入的 .voxpack 文件生效</small></span><input type="checkbox" id="trusted-packs"></label>
+  <button class="secondary" id="backup-erase">清除本站登录密码</button>
+  <p role="status" id="backup-note"></p>
  </dialog>
  <dialog id="presence-panel" aria-labelledby="presence-heading">
   <div class="row"><h2 id="presence-heading">进出记录</h2><form method="dialog"><button class="secondary">完成</button></form></div>
@@ -1096,6 +1109,6 @@
     history.replaceState(null, '', location.pathname);
   }
 </script>
-<script defer src="flutter_bootstrap.js" onerror="document.getElementById('join').textContent='连接程序加载失败，请刷新'"></script>
+<script defer src="flutter_bootstrap.js"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ import (
 )
 
 func TestBoundAdminLifecycle(t *testing.T) {
-	dir := t.TempDir()
+	dir := stationTestDir(t)
 	var s *station
 	restart := func() {
 		t.Helper()
@@ -124,7 +124,7 @@ func TestBoundAdminLifecycle(t *testing.T) {
 }
 
 func TestManagementArchiveAndPolicy(t *testing.T) {
-	dir := t.TempDir()
+	dir := stationTestDir(t)
 	s, e := newStation(dir, nil)
 	if e != nil {
 		t.Fatal(e)

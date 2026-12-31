@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
@@ -51,7 +52,10 @@ func (h *hub) enablePublic(origin, listen, keyFile, webDir string, port int) err
 	if err != nil {
 		return fmt.Errorf("host key unavailable (run -init-key first): %w", err)
 	}
-	h.hostKey = strings.TrimSpace(string(secret))
+	h.hostKey, err = decodeSecret(filepath.Base(keyFile), secret)
+	if err != nil {
+		return err
+	}
 	if len(h.hostKey) < 32 || len(h.hostKey) > 128 || strings.ContainsAny(h.hostKey, " \n\t\r") {
 		return errors.New("expected a 32 to 128 character room creation key")
 	}

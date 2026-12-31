@@ -1,4 +1,4 @@
-import 'attachments.dart' show previewType;
+import 'attachments.dart' show previewType, riskyContainer;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
@@ -11,6 +11,7 @@ import 'public_node.dart';
 import 'session.dart';
 import 'media.dart';
 import 'call_options.dart';
+import 'portable_profile.dart';
 import 'voice_profile.dart';
 import 'rtc_web.dart' show playback, peakLimiter;
 import 'audio_mix.dart';
@@ -23,6 +24,7 @@ part 'web_tools.dart';
 part 'web_capture.dart';
 part 'web_station.dart';
 part 'web_access.dart';
+part 'web_privacy.dart';
 part 'web_chat.dart';
 
 web.HTMLElement el(String id) =>
@@ -388,6 +390,11 @@ class WebRoom {
     }).toJS;
     showSite();
     bindStation();
+    try {
+      bindPrivacy();
+    } catch (_) {
+      button('safety-open').disabled = true;
+    }
     showMode();
     button('join').disabled = false;
   }

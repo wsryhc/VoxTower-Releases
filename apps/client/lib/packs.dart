@@ -10,6 +10,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'call_options.dart';
 import 'sound_clip.dart';
+import 'package:crypto/crypto.dart' show sha256;
 import 'verified.dart';
 
 part 'appearance.dart';
@@ -151,6 +152,42 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
   final items = <String, VoxPack>{};
   Directory? folder;
   bool busy = false;
+  bool signedOnly = false;
+  final disabled = <String>{};
+  final inactive = <String, String>{};
+  File get policy => File('${folder!.path}/trust.json');
+  static const access = {
+    'theme': '仅可改变颜色与背景',
+    'icons': '仅可替换界面图标',
+    'sounds': '可在本机播放进出提示',
+    'soundboard': '可添加手动触发的频道音效',
+    'language': '可替换指定的界面用语',
+    'quick-replies': '可添加需手动发送的回复',
+  };
+  Future<void> setPolicy({bool? strict, String? toggle}) async {
+    if (busy) return;
+    busy = true;
+    try {
+      if (folder == null) await load();
+      final next = {...disabled};
+      if (toggle != null && !next.remove(toggle)) next.add(toggle);
+      final tmp = File('${policy.path}.$pid.tmp');
+      await tmp.writeAsString(
+        jsonEncode({'strict': strict ?? signedOnly, 'off': next.toList()}),
+        flush: true,
+      );
+      await tmp.rename(policy.path);
+      _stamps.clear();
+      await load();
+      notifyListeners();
+    } catch (_) {
+      notice('无法保存插件信任设置。');
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
   final _stamps = <String, (String, DateTime, int)>{};
   Future<void> setLook(
     Map<String, String> values,
@@ -169,6 +206,25 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
       folder ??= await Directory(
         '${(await getApplicationSupportDirectory()).path}/packs',
       ).create(recursive: true);
+      final previous = signedOnly;
+      final prior = inactive.toString();
+      disabled.clear();
+      inactive.clear();
+      try {
+        signedOnly = false;
+        if (await policy.exists()) {
+          if (await policy.length() > 2048) throw const FormatException();
+          final doc = jsonDecode(await policy.readAsString());
+          signedOnly = doc['strict'] as bool;
+          disabled.addAll(
+            List<String>.from(doc['off']).where(packTypes.containsKey),
+          );
+        }
+      } catch (_) {
+        signedOnly = true;
+        disabled.addAll(packTypes.keys);
+      }
+      if (previous != signedOnly) _stamps.clear();
       bool changed = false;
       try {
         changed = await look.load();
@@ -176,7 +232,15 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
       final next = <String, VoxPack>{};
       for (final k in packTypes.keys) {
         final f = file(k);
-        if (!await f.exists() || await f.length() > packLimit) continue;
+        if (!await f.exists()) continue;
+        if (disabled.contains(k)) {
+          inactive[k] = '已停用';
+          continue;
+        }
+        if (await f.length() > packLimit) {
+          inactive[k] = '文件过大';
+          continue;
+        }
         try {
           final stat = await f.stat();
           final stamp = (f.path, stat.modified, stat.size);
@@ -186,10 +250,19 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
           }
           final p = await VoxPack.loadChecked(await f.readAsBytes());
           _stamps[k] = stamp;
-          if (p.kind == k) next[k] = p;
-        } catch (_) {}
+          if (p.kind != k) throw const FormatException();
+          if (signedOnly && !p.verified) {
+            inactive[k] = '未签名，已暂停';
+            continue;
+          }
+          next[k] = p;
+        } catch (_) {
+          inactive[k] = '文件或签名无效';
+        }
       }
-      if (!changed &&
+      if (prior == inactive.toString() &&
+          previous == signedOnly &&
+          !changed &&
           next.length == items.length &&
           next.entries.every(
             (e) =>
@@ -243,9 +316,13 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> remove(String key) async {
     try {
-      if (!items.containsKey(key)) return;
+      if (!items.containsKey(key) && !inactive.containsKey(key)) return;
       await file(key).delete();
+      inactive.remove(key);
       items.remove(key);
+      if (disabled.contains(key)) {
+        await setPolicy(toggle: key);
+      }
       _stamps.remove(key);
       notifyListeners();
     } catch (_) {
@@ -291,7 +368,21 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
         bytes = await bridge.invokeMethod<Uint8List>('takePack');
       }
       if (bytes == null) return;
+      if (folder == null) await load();
       final p = await VoxPack.loadChecked(bytes);
+      if (signedOnly && !p.verified) {
+        notice('已阻止未签名插件。请在插件面板检查信任设置。');
+        return;
+      }
+      if (disabled.contains(p.kind)) {
+        notice('这类插件已停用，请先重新启用。');
+        return;
+      }
+      if (!p.verified && items[p.kind]?.verified == true) {
+        notice('未签名插件不能直接替换已签名版本，请先确认并移除原插件。');
+        return;
+      }
+      final fingerprint = sha256.convert(bytes).toString();
       final context = nav.currentState?.overlay?.context;
       if (context == null || !context.mounted) return;
       final old = items[p.kind];
@@ -316,6 +407,8 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
                 Text(
                   [
                     p.name,
+                    '${access[p.kind]}。无网络、账号、文件或麦克风权限。',
+                    'SHA-256 · ${fingerprint.substring(0, 16)}…',
                     if (p.kind == 'theme' &&
                         (look.local != null || look.overrides.isNotEmpty))
                       '个人背景和配色优先，可在外观中选择「使用插件原样」。',
@@ -351,6 +444,7 @@ class PackStore extends ChangeNotifier with WidgetsBindingObserver {
       await tmp.writeAsBytes(bytes, flush: true);
       await tmp.rename(dest.path);
       _stamps.remove(p.kind);
+      inactive.remove(p.kind);
       items[p.kind] = p;
       if (p.kind == 'theme' && look.defaults) {
         await look.save(
@@ -383,6 +477,35 @@ class PackPanel extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         const Text('打开 .voxpack 文件后确认安装。支持主题、图标、语言、提示语音、频道音效和快捷回复，每类可启用一个。'),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('仅启用发布签名已验证的插件'),
+          subtitle: const Text('未签名的本地插件会暂停，文件继续保留。'),
+          value: packs.signedOnly,
+          onChanged: (v) => packs.setPolicy(strict: v),
+        ),
+        for (final k in packs.inactive.keys)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(packTypes[k]!),
+            subtitle: Text(packs.inactive[k]!),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (packs.disabled.contains(k))
+                  IconButton(
+                    tooltip: '启用',
+                    icon: const Icon(Icons.play_arrow),
+                    onPressed: () => packs.setPolicy(toggle: k),
+                  ),
+                IconButton(
+                  tooltip: '移除',
+                  onPressed: () => packs.remove(k),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: 14),
         OutlinedButton.icon(
           onPressed: () => editLook(context),
@@ -401,10 +524,20 @@ class PackPanel extends StatelessWidget {
             subtitle: Text(
               '${packTypes[p.kind]} · ${p.verified ? "发布签名已验证" : "未签名"}',
             ),
-            trailing: IconButton(
-              tooltip: '移除',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => packs.remove(p.kind),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: '停用',
+                  icon: const Icon(Icons.pause),
+                  onPressed: () => packs.setPolicy(toggle: p.kind),
+                ),
+                IconButton(
+                  tooltip: '移除',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => packs.remove(p.kind),
+                ),
+              ],
             ),
             onTap: p.kind == 'theme' ? () => editLook(context) : null,
           ),

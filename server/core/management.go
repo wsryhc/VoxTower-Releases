@@ -106,7 +106,7 @@ func (s *station) summary() frame {
 	if s.coordinator != nil {
 		coordination = s.coordinator.summary()
 	}
-	return frame{"coordination": coordination, "health": s.health(), "online": len(s.clients), "voice": voice, "publish": speakers, "guests": guests, "bans": active, "archived": archived, "posts": posts, "admins": admins, "bytes": s.sweep(), "limits": s.db.limits()}
+	return frame{"system": s.systemView(), "coordination": coordination, "health": s.health(), "online": len(s.clients), "voice": voice, "publish": speakers, "guests": guests, "bans": active, "archived": archived, "posts": posts, "admins": admins, "bytes": s.sweep(), "limits": s.db.limits()}
 }
 
 // Called with the station mutex held after confirming the session is current.

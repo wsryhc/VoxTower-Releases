@@ -54,3 +54,13 @@ node.env
 service-account*.json
 credentials.json
 *.voxpass.tmp
+*.lineage
+*.dpapi
+*.vtbackup
+*.age
+backup.pass
+admin.totp
+stations.json
+client-restore.bin
+release-floor.txt
+chat-mix-*.json

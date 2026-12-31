@@ -8,7 +8,7 @@ import (
 )
 
 func TestStationVoiceRules(t *testing.T) {
-	dir := t.TempDir()
+	dir := stationTestDir(t)
 	s, err := newStation(dir, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +98,7 @@ func TestStationVoiceRules(t *testing.T) {
 }
 
 func TestVoiceLegacyArchive(t *testing.T) {
-	dir := t.TempDir()
+	dir := stationTestDir(t)
 	if err := os.WriteFile(filepath.Join(dir, "channels.json"), []byte(`{"Text":["聊天"],"Voice":["客厅"],"History":{}}`), 0600); err != nil {
 		t.Fatal(err)
 	}

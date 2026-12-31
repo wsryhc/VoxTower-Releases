@@ -9,7 +9,7 @@ import (
 )
 
 func TestChatLifecycle(t *testing.T) {
-	dir := t.TempDir()
+	dir := stationTestDir(t)
 	s, err := newStation(dir, nil)
 	if err != nil {
 		t.Fatal(err)

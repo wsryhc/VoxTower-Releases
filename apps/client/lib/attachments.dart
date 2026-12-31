@@ -64,6 +64,55 @@ String? previewType(String name, Uint8List bytes) {
   return null;
 }
 
+final blockedExtensions =
+    'exe msi msp scr com pif bat cmd ps1 sh reg hta js cjs mjs vbs vbe jse wsf wsh lnk url scf dll sys cpl jar apk appx msix svg svgz html htm xhtml iso img docm xlsm pptm desktop appref-ms chm sct msc psm1 vxd inf website'
+        .split(' ')
+        .toSet();
+bool riskyContainer(String name) => const {
+  'zip',
+  '7z',
+  'rar',
+  'gz',
+  'tar',
+  'bz2',
+  'xz',
+  'voxpack',
+  'doc',
+  'xls',
+  'ppt',
+  'pdf',
+  'docx',
+  'xlsx',
+  'pptx',
+}.contains(name.split('.').last.toLowerCase());
+String? blockedAttachment(String name, Uint8List data) {
+  final suffix = name.split('.').last.toLowerCase();
+  if (!validFileName(name) ||
+      blockedExtensions.contains(suffix) ||
+      RegExp(
+        r'^(conin\$|conout\$|con|prn|aux|nul|com[0-9]|lpt[0-9])\s*(\.|$)',
+        caseSensitive: false,
+      ).hasMatch(name)) {
+    return '已拦截程序、脚本、活动文件或不安全文件名。';
+  }
+  final head = String.fromCharCodes(data.take(512)).trimLeft().toLowerCase();
+  if ((data.length >= 2 && data[0] == 77 && data[1] == 90) ||
+      head.startsWith('\x7felf') ||
+      head.startsWith('#!') ||
+      RegExp(
+        r'^<(?:!doctype\s+html|html|script|svg|iframe)\b',
+      ).hasMatch(head)) {
+    return '已拦截可能伪装成普通附件的程序、脚本或网页。';
+  }
+  if (imageName(name)) {
+    final type = previewType(name, data);
+    if (type != (suffix == 'png' ? 'image/png' : 'image/jpeg')) {
+      return '图片过大、文件损坏或扩展名与实际格式不符。';
+    }
+  }
+  return null;
+}
+
 class SharedFile {
   SharedFile(
     this.peer,

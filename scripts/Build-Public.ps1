@@ -1,9 +1,11 @@
 [CmdletBinding()]
-param([switch]$SkipBuild)
+param([switch]$Preview, [switch]$SkipBuild)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$binary = "$root\dist\voxtower-core-linux-amd64"
-New-Item -ItemType Directory -Force -Path "$root\dist" | Out-Null
+$outputDir = Join-Path $root 'dist'
+if ($Preview) { $outputDir = Join-Path $outputDir 'V38-test' }
+New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
+$binary = "$outputDir\voxtower-core-linux-amd64"
 if (-not $SkipBuild) {
     & "$PSScriptRoot\Build-Web.ps1"
     $go = Join-Path $root '.tools\go\bin\go.exe'
@@ -16,7 +18,7 @@ if (-not $SkipBuild) {
         $env:GOOS='windows'
         $env:GOARCH='amd64'
         $env:CGO_ENABLED='0'
-        & $go build -trimpath -ldflags '-s -w' -buildvcs=false -o "$root\dist\voxtower-core.exe" .
+        & $go build -trimpath -ldflags '-s -w' -buildvcs=false -o "$outputDir\voxtower-core.exe" .
         if ($LASTEXITCODE) { throw 'Windows server build failed' }
         $env:GOOS='linux'
         $env:GOARCH='amd64'
@@ -29,7 +31,7 @@ if (-not $SkipBuild) {
     }
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zipPath = "$root\dist\VoxTower-Baota-linux-amd64.zip"
+$zipPath = "$outputDir\VoxTower-Baota-linux-amd64.zip"
 $assets = [ordered]@{
     'LICENSE' = "$root\LICENSE"
     'voxtower-core' = $binary
@@ -37,7 +39,7 @@ $assets = [ordered]@{
     'web/voxtower.js' = "$root\apps\client\build\site\voxtower.js"
 }
 $assets['README.md']="$root\deploy\SELF-HOSTING.md"
-foreach ($name in 'install.sh','update.sh','backup.sh','voxtower.service','voxtower-temporary.service','nginx.conf') {
+foreach ($name in 'install.sh','update.sh','backup.sh','security.sh','voxtower.service','voxtower-temporary.service','nginx.conf') {
     $assets[$name] = "$root\deploy\baota\$name"
 }
 function Write-VoxTowerServerZip($assets, $zipPath) {
@@ -55,12 +57,13 @@ Write-Output "Server bundle: $zipPath"
 }
 Write-VoxTowerServerZip $assets $zipPath
 $win = [ordered]@{
-    'voxtower-core.exe'="$root\dist\voxtower-core.exe"
+    'voxtower-core.exe'="$outputDir\voxtower-core.exe"
+    'Backup-Server.ps1'="$root\deploy\windows\Backup-Server.ps1"
     'Start-Server.ps1'="$root\deploy\windows\Start-Server.ps1"
 }
 foreach ($name in 'LICENSE','web/index.html','web/voxtower.js','nginx.conf','README.md'){ $win[$name]=$assets[$name] }
-Write-VoxTowerServerZip $win "$root\dist\VoxTower-Server-Windows-x64.zip"
-$webZip = "$root\dist\VoxTower-Web-V36.zip"
+Write-VoxTowerServerZip $win "$outputDir\VoxTower-Server-Windows-x64.zip"
+$webZip = "$outputDir\VoxTower-Web-V38.zip"
 Compress-Archive -LiteralPath $assets['LICENSE'],$assets['web/voxtower.js'],$assets['web/index.html'] -DestinationPath $webZip -Force
 Write-Output "Web bundle: $webZip"
 
@@ -75,11 +78,11 @@ foreach ($name in 'night','language','replies','chimes','board','board-signed','
 }
 # Keep the two browser wallpapers identical to the images in the native theme.
 $sample = Get-Content -Raw -Encoding UTF8 -LiteralPath "$root\plugins\starwave.voxpack" | ConvertFrom-Json
-$art = New-Item -ItemType Directory -Force -Path "$root\dist\plugin-wallpapers"
+$art = New-Item -ItemType Directory -Force -Path "$outputDir\plugin-wallpapers"
 foreach ($view in 'desktop','mobile') {
     $image = Join-Path $art.FullName "starwave-$view.webp"
     [IO.File]::WriteAllBytes($image, [Convert]::FromBase64String($sample.data.$view))
     $examples["wallpapers/starwave-$view.webp"] = $image
 }
-Write-VoxTowerServerZip $examples "$root\dist\VoxTower-Plugin-Examples.zip"
-Copy-Item -LiteralPath $examples['README.md'] -Destination "$root\dist\PLUGIN-DEVELOPMENT.md" -Force
+Write-VoxTowerServerZip $examples "$outputDir\VoxTower-Plugin-Examples.zip"
+Copy-Item -LiteralPath $examples['README.md'] -Destination "$outputDir\PLUGIN-DEVELOPMENT.md" -Force

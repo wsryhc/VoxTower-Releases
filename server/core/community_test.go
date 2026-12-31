@@ -129,7 +129,7 @@ func TestSponsorSocket(t *testing.T) {
 	}
 }
 func TestNodeAdministration(t *testing.T) {
-	d := t.TempDir()
+	d := stationTestDir(t)
 	s, e := newStation(d, nil)
 	if e != nil {
 		t.Fatal(e)
@@ -183,14 +183,14 @@ func TestNodeAdministration(t *testing.T) {
 func TestSizedPageAndDailyCounters(t *testing.T) {
 	h := newHub("")
 	h.public = sponsorOrigin
-	mux := h.siteHandler(t.TempDir(), func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(make([]byte, 24576)) })
+	mux := h.siteHandler(stationTestDir(t), func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(make([]byte, 24576)) })
 	now := time.Now()
 	w := httptest.NewRecorder()
 	mux(w, httptest.NewRequest("GET", "/", nil))
 	if time.Since(now) < 110*time.Millisecond || h.meter.pages.Load() != 24576 {
 		t.Fatal("page not paced")
 	}
-	s := &station{dir: t.TempDir(), coordinator: h, router: &audioRouter{traffic: &trafficConn{}}}
+	s := &station{dir: stationTestDir(t), coordinator: h, router: &audioRouter{traffic: &trafficConn{}}}
 	s.sampleTraffic(now)
 	s.sampleTraffic(now.Add(2 * time.Second))
 	s.saveTraffic()

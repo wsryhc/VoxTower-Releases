@@ -46,7 +46,7 @@ if(mode==='community'){
  if(version>=32)Object.assign(files,{pluginGuide:'PLUGIN-DEVELOPMENT.md',pluginExamples:'VoxTower-Plugin-Examples.zip'});
  for(const abi of ['arm64-v8a','armeabi-v7a','x86_64'])files[abi]='VoxTower-Android-'+abi+'.apk';
  for(const [name,f] of Object.entries(files)){
-  const file=path.join(name==='guide'?'deploy':'dist',f);
+  const file=path.join(name==='guide'?'deploy':(process.argv[5]||'dist'),f);
   const bytes=fs.readFileSync(file);
   manifest[name]={size:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
   fs.copyFileSync(file,path.join(out,f));

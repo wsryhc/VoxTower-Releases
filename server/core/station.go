@@ -46,6 +46,7 @@ type stationMessage struct {
 	Expires    int64  `json:"expires,omitempty"`
 }
 type archive struct {
+	Maintenance   string                      `json:"maintenance,omitempty"`
 	BandwidthKbps int                         `json:"bandwidthKbps,omitempty"`
 	Cursors       map[string]map[string]int64 `json:"cursors,omitempty"`
 	control
@@ -56,6 +57,7 @@ type archive struct {
 	VoiceRules  map[string]voiceRule `json:"voiceRules,omitempty"`
 }
 type station struct {
+	operations
 	coordinator *hub
 	days        []usageDay
 	paused      map[string]*pendingUpload
@@ -69,6 +71,8 @@ type station struct {
 	slots            chan struct{}
 }
 type stationClient struct {
+	generation                    uint64
+	device                        string
 	guard                         *egressGuard
 	handoff                       string
 	localQuiet                    bool
@@ -91,6 +95,7 @@ type stationClient struct {
 }
 type instruction struct {
 	BandwidthKbps                                                                                  *int
+	Device, OTP                                                                                    string
 	Handoff                                                                                        string
 	Resume                                                                                         string
 	Managers                                                                                       []string
@@ -119,6 +124,9 @@ type frame map[string]any
 
 func readSecret(path string) (string, error) {
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		if os.Getenv("VOX_MASTER_FILE") != "" {
+			return "", errors.New("missing station credential in protected deployment")
+		}
 		if err = initHostKey(path); err != nil {
 			return "", err
 		}
@@ -127,7 +135,10 @@ func readSecret(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	key := strings.TrimSpace(string(data))
+	key, err := decodeSecret(filepath.Base(path), data)
+	if err != nil {
+		return "", err
+	}
 	if len(key) < 12 || len(key) > 128 || strings.ContainsAny(key, "\r\n") {
 		return "", errors.New("station secrets must be 12-128 bytes on a single line")
 	}
@@ -322,6 +333,15 @@ func (s *station) serve(origin string) http.HandlerFunc {
 			http.Error(w, "busy", 503)
 			return
 		}
+		ip := stationAddress(r)
+		network := networkID(ip)
+		if network != "" {
+			if !s.admission.start(network, time.Now()) {
+				http.Error(w, "busy", http.StatusTooManyRequests)
+				return
+			}
+			defer s.admission.done(network)
+		}
 		ws, err := up.Upgrade(w, r, nil)
 		if err != nil {
 			return
@@ -341,15 +361,33 @@ func (s *station) serve(origin string) http.HandlerFunc {
 			ws.SetWriteDeadline(time.Now().Add(4 * time.Second))
 			_ = ws.WriteJSON(frame{"type": "denied", "error": reason})
 		}
+		p.ip = ip
 		s.Lock()
-		validPass := sameKey(c.Password, s.pass)
+		now := time.Now()
+		if s.locked(p.ip, now) {
+			s.record("拦截登录", now)
+			s.Unlock()
+			reject("多次验证失败，暂时限制登录，请 3 分钟后重试。")
+			return
+		}
+		p.generation = s.generation
+		valid := c.Type == "login" && sameKey(c.Password, s.pass) && (c.AdminKey == "" || sameKey(c.AdminKey, s.admin))
+		if !valid {
+			s.failed(p.ip, "站点凭据验证失败", now)
+		}
 		s.Unlock()
-		if c.Type != "login" || !validPass || (c.AdminKey != "" && !sameKey(c.AdminKey, s.admin)) {
+		if !valid {
 			time.Sleep(700 * time.Millisecond)
 			reject("服务器密码或管理员密钥不正确。")
 			return
 		}
-		p.ip, p.memberID, p.since = stationAddress(r), token(), time.Now()
+		p.memberID, p.since = token(), time.Now()
+		switch c.Device {
+		case "Windows", "Android", "Web":
+			p.device = c.Device
+		default:
+			p.device = "未知"
+		}
 		p.name = strings.TrimSpace(c.Name)
 		p.admin = c.AdminKey != ""
 		p.chat = c.Chat
@@ -615,6 +653,9 @@ func (s *station) dispatch(p *stationClient, c instruction) string {
 			return "请输入 1～1000 字。"
 		}
 		if c.Type == "upload" {
+			if unsafeName(msg.Text) {
+				return "请勿上传程序、脚本、快捷方式、活动网页或系统保留文件名。"
+			}
 			if strings.ContainsAny(msg.Text, "/\\:") || msg.Text == "." || msg.Text == ".." || len(msg.Text) > 180 || strings.IndexFunc(msg.Text, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Cf, r) }) >= 0 {
 				return "请更换文件名。"
 			}
@@ -627,6 +668,12 @@ func (s *station) dispatch(p *stationClient, c instruction) string {
 				data, err := base64.StdEncoding.DecodeString(c.Data)
 				if err != nil || len(data) == 0 || len(data) > maxAttachment {
 					return "仅支持 1 字节至 2 MiB 的文件。"
+				}
+				if riskyPayload(msg.Text, data) {
+					return "不允许的文件类型，或图片格式与后缀不一致。"
+				}
+				if s.diskLow(len(data)) {
+					return "磁盘空间不足，已暂停上传。"
 				}
 				limits := s.db.limits()
 				if limits.UploadsOff {

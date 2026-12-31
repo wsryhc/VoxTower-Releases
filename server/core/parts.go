@@ -122,7 +122,13 @@ func (s *station) putPart(p *stationClient, c instruction, m *stationMessage) (b
 		return false, "附件分块不完整。"
 	}
 	dir := filepath.Join(s.dir, "files")
+	if s.diskLow(c.Size - c.Offset) {
+		return false, "磁盘空间不足，已暂停上传。"
+	}
 	if c.Offset == 0 {
+		if riskyPayload(m.Text, data) {
+			return false, "不允许的文件类型，或图片格式与后缀不一致。"
+		}
 		s.dropPending(p.name)
 		p.abortUpload()
 		if s.sweep()+s.reserved(p)+int64(c.Size) > int64(limits.Quota)<<20 {

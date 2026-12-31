@@ -89,6 +89,32 @@ extension AccessWeb on WebRoom {
           body.appendChild(web.HTMLParagraphElement()..textContent = text);
       if (model.sectionNote.isNotEmpty) note(model.sectionNote);
       if (model.hint.isNotEmpty) note(model.hint);
+      if (model.action == 'security') {
+        final result = web.HTMLParagraphElement();
+        body.appendChild(
+          action('从 GitHub 核对正式版', () async {
+            result.textContent = '正在查询…';
+            try {
+              final response = await web.window
+                  .fetch(
+                    AccessEditor.latestUrl.toJS,
+                    web.RequestInit(redirect: 'error', credentials: 'omit'),
+                  )
+                  .toDart
+                  .timeout(const Duration(seconds: 8));
+              if (!response.ok) {
+                throw const FormatException();
+              }
+              result.textContent = model.compareVersion(
+                (await response.text().toDart).toDart,
+              );
+            } catch (_) {
+              result.textContent = '无法访问 GitHub 正式版信息，请稍后重试。';
+            }
+          }),
+        );
+        body.appendChild(result);
+      }
       if (model.action == 'audit') {
         if (model.log.isNotEmpty) {
           body.appendChild(

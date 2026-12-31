@@ -136,7 +136,7 @@ extern "C" __declspec(dllexport) void VoxRegisterAudio(flutter::BinaryMessenger*
     }
     if (call.method_name() == "seal" || call.method_name() == "unseal") {
       const auto* data = std::get_if<std::vector<uint8_t>>(call.arguments());
-      if (!data || data->empty() || data->size() > 65536) return result->Error("args");
+      if (!data || data->empty() || data->size() > 4 * 1024 * 1024) return result->Error("args");
       DATA_BLOB source{static_cast<DWORD>(data->size()), const_cast<BYTE*>(data->data())};
       DATA_BLOB output{};
       const BOOL ok = call.method_name() == "seal"

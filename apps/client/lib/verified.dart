@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'publisher.dart';
 
-const buildNumber = 36;
+const buildNumber = 38;
 
 Future<Uint8List> unpackEnvelope(Uint8List raw, String kind) async {
   if (raw.length > (kind == 'release' ? 16384 : 1048576)) {

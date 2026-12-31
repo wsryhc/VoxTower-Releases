@@ -73,16 +73,18 @@ type room struct {
 }
 
 type hub struct {
-	guard       egressGuard
-	negotiation negotiationBudget
-	config      nodeConfig
-	meter       nodeMeter
-	limits      nodeLimits
-	sync.Mutex  // Serializes admission, routing and teardown, never network writes.
-	rooms       map[string]*room
-	stun        string
-	public      string
-	hostKey     string
+	privateCreated int64
+	guard          egressGuard
+	publicBudget   negotiationBudget
+	negotiation    negotiationBudget
+	config         nodeConfig
+	meter          nodeMeter
+	limits         nodeLimits
+	sync.Mutex     // Serializes admission, routing and teardown, never network writes.
+	rooms          map[string]*room
+	stun           string
+	public         string
+	hostKey        string
 }
 
 func newHub(stun string) *hub { return &hub{rooms: make(map[string]*room), stun: stun} }
@@ -162,6 +164,8 @@ func (h *hub) handle(p *peer, c command, browser bool) bool {
 			}
 			if c.Community {
 				h.meter.created.Add(1)
+			} else {
+				h.privateCreated++
 			}
 			r = &room{community: c.Community, ownerIP: p.ip, created: now, alone: now, host: p, invite: token(), expires: time.Now().Add(15 * time.Minute), members: map[string]*peer{p.id: p}}
 			h.rooms[r.invite] = r
@@ -244,7 +248,7 @@ func (h *hub) handle(p *peer, c command, browser bool) bool {
 			return true
 		}
 		if !target.closed && c.Link == p.links[c.To] {
-			if h.public == sponsorOrigin && (len(c.Data) > 24*1024 || (c.Type == "ice" && len(c.Data) > 4096) || !h.negotiation.grant(len(c.Data)+128, time.Now())) {
+			if h.public == sponsorOrigin && (len(c.Data) > 24*1024 || (c.Type == "ice" && len(c.Data) > 4096) || (r.community && !h.publicBudget.grantAt(len(c.Data)+128, time.Now(), 32*1024)) || !h.negotiation.grant(len(c.Data)+128, time.Now())) {
 				h.meter.blocked.Add(1)
 				return p.fail("busy")
 			}

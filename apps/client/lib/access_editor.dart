@@ -49,6 +49,44 @@ class AccessEditor {
           : 'access',
     );
   }
+  Map get system => overview['system'] ?? {};
+  List get sessions => system['sessions'] ?? [];
+  String get securityStatus {
+    final free = system['free'] as int;
+    final note = system['maintenance'] as String;
+    final events = system['events'] as List? ?? [];
+    return [
+      '核心 V${system["version"]} · Web ${system["web"] == "" ? "未加载" : "V${system["web"]}"} · ${system["platform"]}',
+      '运行 ${Duration(seconds: overview["health"]?["seconds"] ?? 0).inMinutes} 分钟 · ${system["workers"]} 个 Go 协程',
+      if (free >= 0)
+        '磁盘剩余 ${free >> 20} MiB · 保留 ${system["reserve"] >> 20} MiB${free <= system["reserve"] ? " · 暂停上传" : ""}',
+      '站点密码和管理密钥${system["sealed"] == true ? "已加密" : "未加密"} · 动态码${system["otp"] == true ? "已启用" : "未启用"}',
+      if (note.isNotEmpty) '维护中 · $note',
+      '当前受限网络 ${system["locked"]} 个 · 记录按分钟合并，最多 160 条，保留 14 天',
+      if (system["unsaved"] == true) '安全记录写入失败，请检查磁盘和权限。',
+      for (final e in events.reversed)
+        '${date(e["at"])}　${e["kind"]} ×${e["count"]}',
+    ].join('\n');
+  }
+
+  static const latestUrl =
+      'https://api.github.com/repos/wsryhc/VoxTower-Releases/releases/latest';
+  String compareVersion(String json) {
+    final tag = jsonDecode(json)['tag_name'];
+    if (tag is! String || !RegExp(r'^v[0-9]{1,6}$').hasMatch(tag)) {
+      throw const FormatException();
+    }
+    final version = int.parse(tag.substring(1));
+    final webVersion = int.tryParse(system['web'] ?? '');
+    return 'GitHub 正式版 V$version · 核心 V${system["version"]} · 网页 ${webVersion == null ? "未知" : "V$webVersion"}\n${system["version"] < version || webVersion != null && webVersion < version ? "有更新，请备份后手动部署。" : "没有更高的正式版。"}';
+  }
+
+  static const securityActions = {
+    'security': '安全与运行状态',
+    'maintenance': '维护模式',
+    'signOut': '在线设备与下线',
+    'rotateAdmin': '轮换管理员密钥',
+  };
   static const actions = {
     'access': '频道分类与访问',
     'group': '创建或编辑身份组',
@@ -90,6 +128,7 @@ class AccessEditor {
             : {'upgrade': '注册当前昵称'}
       : {
           ...actions,
+          if (overview['system'] is Map) ...securityActions,
           if (node.accountTools) ...accountActions,
           if (node.managementTools) ...management,
           if (overview['health']?['bandwidth'] is Map) 'bandwidth': '出口带宽保护与告警',
@@ -114,6 +153,7 @@ class AccessEditor {
       'content',
       'audit',
     ],
+    '安全与维护': ['security', 'signOut', 'maintenance', 'rotateAdmin'],
     '频道与权限': [
       'access',
       'group',
@@ -157,10 +197,17 @@ class AccessEditor {
       editable &&
           !personal &&
           !nodeActions.containsKey(action) &&
-          !const {'policy', 'content', 'bandwidth'}.contains(action);
+          !const {
+            'policy',
+            'content',
+            'bandwidth',
+            'rotateAdmin',
+            'maintenance',
+          }.contains(action);
   bool get usesAccount =>
       personal ||
       action == 'bandwidth' ||
+      securityActions.containsKey(action) ||
       accountActions.containsKey(action) ||
       management.containsKey(action) ||
       nodeActions.containsKey(action);
@@ -179,6 +226,7 @@ class AccessEditor {
     ...accountActions,
     ...management,
     ...nodeActions,
+    ...securityActions,
     'bind': '绑定管理员',
     'resetBinding': '重置后解除管理员',
     'rotate': '更换密钥后解除管理员',
@@ -221,6 +269,8 @@ class AccessEditor {
       '临时房 ${info["rooms"]}/24 · 已入房 ${info["clients"]} 人 · 连接 ${info["connections"]}/128',
       if (info['available'] == true)
         '公益房 ${info["community"]}/${info["cap"]} · ${info["enabled"] == true ? "开放" : "已暂停"} · 网页合计限速 128 KiB/s',
+      if (info.containsKey('private'))
+        '私人房 ${info["private"]} 间 / ${info["privateClients"]} 人 · 公益房 ${info["community"]} 间 / ${info["communityClients"]} 人 · 私人累计开房 ${info["privateCreated"]} 次',
       '本次启动以来 · 单位 KiB（↓ 收 / ↑ 发）',
       '信令 ↓ ${show(total, "signalIn")} ↑ ${show(total, "signalOut")}',
       'STUN ↓ ${show(total, "stunIn")} ↑ ${show(total, "stunOut")}',
@@ -353,6 +403,17 @@ class AccessEditor {
     targets.clear();
     switch (action) {
       case 'overview':
+      case 'security':
+        break;
+      case 'signOut':
+        for (final s in sessions) {
+          if (s['id'] != node.chat.self) {
+            targets[s['name']] = '${s["name"]} · ${s["device"]}';
+          }
+        }
+      case 'maintenance':
+      case 'rotateAdmin':
+        targets[''] = '';
         break;
       case 'previewRole':
         targets['guest'] = '游客';
@@ -438,6 +499,8 @@ class AccessEditor {
         'audit' => log.isEmpty ? '暂无操作记录' : '最近 200 条 · 本地时间',
         'assign' || 'issue' || 'revoke' => '暂无注册账号',
         'overview' => snapshot,
+        'security' => securityStatus,
+        'signOut' => '当前仅本机在线。',
         'traffic' => usage,
         'nodeTraffic' => nodeUsage,
         'communityLimits' =>
@@ -455,6 +518,28 @@ class AccessEditor {
     void check(String id, String label, [bool checked = false]) =>
         fields.add(AccessField(id, label, checked: checked));
     switch (action) {
+      case 'maintenance':
+        final text = system['maintenance'] as String;
+        hint = '开启后只允许管理员新登录。在线成员可以继续使用，已验证的在线会话可以切网恢复。临时房不受影响。';
+        check('closed', '开启维护模式', text.isNotEmpty);
+        fields.add(AccessField('message', '维护提示 · 最多 100 字', value: text));
+        check('confirm', '确认更改登录限制');
+      case 'signOut':
+        final session = sessions.firstWhere((s) => s['name'] == key);
+        hint =
+            '${session["registered"] == true ? "账号" : "游客"} · ${session["device"]}（客户端报告）\n连接时间 ${date(session["since"])} · ${session["rtt"]} ms\n下线后可重新登录，长期限制请使用封禁。';
+        if (session['admin'] == true) {
+          fields.add(AccessField('adminKey', '重新输入服务器管理员密钥'));
+        }
+        check('confirm', '确认断开 $key 的当前会话');
+      case 'rotateAdmin':
+        hint = '立即废止旧密钥，解除全部管理员绑定并断开所有管理员（包括本机）。请先单独保存新密钥。';
+        fields.addAll([
+          AccessField('adminKey', '当前管理员密钥'),
+          AccessField('secret', '新密钥 · 至少 24 个字符，无空格'),
+          AccessField('repeat', '再次输入新密钥'),
+        ]);
+        check('confirm', '已保存新密钥，确认撤销全部绑定并下线');
       case 'community':
       case 'serverPassword':
       case 'hostSecret':
@@ -669,6 +754,10 @@ class AccessEditor {
             'IP · ${b["ip"] ?? "未封禁"}\n理由 · ${b["reason"] == "" ? "未填写" : b["reason"]}';
         check('confirm', '确认解除这条封禁');
     }
+    if (system.isNotEmpty &&
+        const {'policy', 'assign', 'access', 'group'}.contains(action)) {
+      check('confirm', '确认更改${options[action]}');
+    }
   }
 
   Map<String, dynamic> submit() {
@@ -701,6 +790,12 @@ class AccessEditor {
         throw const FormatException('请输入服务器管理员密钥。');
       }
       final secret = f['secret']?.value ?? '';
+      if (action == 'rotateAdmin' &&
+          (secret.runes.length < 24 ||
+              utf8.encode(secret).length > 128 ||
+              RegExp(r'\s').hasMatch(secret))) {
+        throw const FormatException('新密钥至少 24 个字符、最多 128 字节且不能有空格。');
+      }
       if (action == 'hostSecret' &&
           (secret.length < 20 ||
               RegExp(r'\s').hasMatch(secret) ||
@@ -724,6 +819,12 @@ class AccessEditor {
         'type': 'account',
         'mode': action,
         if (target.isNotEmpty) 'to': target,
+        if (action == 'maintenance') ...{
+          'closed': on('closed'),
+          'text': value('message'),
+        },
+        if (action == 'signOut')
+          'member': sessions.firstWhere((s) => s['name'] == target)['id'],
         if (f.containsKey('current')) 'current': f['current']!.value,
         if (secret.isNotEmpty) 'secret': secret,
         if (action == 'upgrade' && on('bindAdmin')) 'bindAdmin': true,

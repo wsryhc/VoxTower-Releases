@@ -84,12 +84,14 @@ func serveLAN(address, webDir string) error {
 	if webDir != "" {
 		mux.Handle("GET /", http.FileServer(http.Dir(webDir)))
 	}
+	policy := webPolicy(webDir)
 	localServer := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != local.Addr().String() {
 			http.Error(w, "invalid host", 403)
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Security-Policy", policy)
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		mux.ServeHTTP(w, r)
 	}), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}

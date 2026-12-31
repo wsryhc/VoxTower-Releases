@@ -13,6 +13,7 @@ class ReleaseManager extends ChangeNotifier {
   ReleaseManager(this.options, this.save);
   final CallOptions options;
   final Future<void> Function() save;
+  Future<void> Function()? beforeInstall;
   bool closed = false, checked = false, busy = false;
   static const _startup = MethodChannel('voxtower/startup');
   bool? launch;
@@ -98,6 +99,21 @@ class ReleaseManager extends ChangeNotifier {
       final client = _client = GithubUpdates(mirror: options.updateMirror);
       final r = await ReleaseInfo.parse(await client.manifest(), platform);
       if (closed) return;
+      final support = await getApplicationSupportDirectory();
+      final high = File('${support.path}/release-floor.txt');
+      final seen = await high.exists()
+          ? int.tryParse((await high.readAsString()).trim()) ?? 0
+          : 0;
+      if (r.version < seen) {
+        update('更新源返回了比已验证记录 V$seen 更早的版本，已拦截，请切换来源。');
+        return;
+      }
+      if (r.version > seen && r.version > buildNumber) {
+        await support.create(recursive: true);
+        final tmp = File('${high.path}.$pid.tmp');
+        await tmp.writeAsString('${r.version}', flush: true);
+        await tmp.rename(high.path);
+      }
       if (r.version <= buildNumber) {
         update(
           r.version < buildNumber
@@ -176,8 +192,17 @@ class ReleaseManager extends ChangeNotifier {
     update('正在重新校验安装文件…');
     try {
       final f = ready!, r = info!;
-      if (!await matches(f, r) || closed) throw const FormatException();
+      if (r.version <= buildNumber || !await matches(f, r) || closed) {
+        throw const FormatException();
+      }
       await save();
+      try {
+        await beforeInstall?.call();
+      } catch (_) {
+        update('本机恢复点保存失败，已停止安装。请检查存储空间和收藏。');
+        return;
+      }
+      if (!await matches(f, r)) throw const FormatException();
       if (closed) return;
       if (Platform.isAndroid) {
         await const MethodChannel(

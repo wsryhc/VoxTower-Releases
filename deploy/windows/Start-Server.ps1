@@ -5,6 +5,8 @@ param(
     [ValidateRange(1024,65535)][int]$StunPort=3478,
     [ValidateRange(1024,65535)][int]$MediaPort=18988,
     [string]$MediaIP,
+    [string]$MasterFile,
+    [string]$AdminTotpFile,
     [switch]$Check
 )
 $ErrorActionPreference='Stop'
@@ -22,6 +24,8 @@ foreach($file in $exe,"$web\index.html","$web\voxtower.js"){
 $homeDir=Join-Path $env:LOCALAPPDATA "VoxTower-Server\$Domain"
 $hostFile=Join-Path $homeDir 'host.key'
 $dataDir=Join-Path $homeDir 'station'
+if($MasterFile){$env:VOX_MASTER_FILE=(Resolve-Path -LiteralPath $MasterFile).Path}
+if($AdminTotpFile){$env:VOX_ADMIN_TOTP_FILE=(Resolve-Path -LiteralPath $AdminTotpFile).Path}
 $launch=@('-public',"https://$Domain",'-listen','127.0.0.1:18987','-web',$web,'-host-key-file',$hostFile,'-stun-port',"$StunPort")
 if($Mode -eq 'Station'){
     $launch+=@('-station-dir',$dataDir,'-media-port',"$MediaPort")

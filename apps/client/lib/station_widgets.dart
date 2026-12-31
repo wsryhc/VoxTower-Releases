@@ -1,4 +1,4 @@
-import 'attachments.dart' show previewType;
+import 'attachments.dart' show previewType, riskyContainer;
 import 'choices.dart';
 import 'packs.dart';
 import 'dart:io';
@@ -19,7 +19,8 @@ class StationFields {
       repeat = TextEditingController();
   final site = TextEditingController(),
       password = TextEditingController(),
-      admin = TextEditingController();
+      admin = TextEditingController(),
+      otp = TextEditingController();
   bool remember = false, bindAdmin = true, takeover = false;
   void clearSecrets() {
     personal.clear();
@@ -28,6 +29,7 @@ class StationFields {
     mode = 'guest';
     password.clear();
     admin.clear();
+    otp.clear();
     bindAdmin = true;
     remember = false;
     takeover = false;
@@ -40,6 +42,7 @@ class StationFields {
     repeat.dispose();
     password.dispose();
     admin.dispose();
+    otp.dispose();
   }
 }
 
@@ -88,8 +91,52 @@ class Bookmarks extends ChangeNotifier {
     if (blob == null) return null;
     final raw = await _transform('unseal', base64Decode(blob));
     final data = jsonDecode(utf8.decode(raw));
-    if (data['site'] != site) throw const FormatException();
+    if (data['site'] != site ||
+        (data.containsKey('nick') && data['nick'] != items[site]?['nick'])) {
+      throw const FormatException();
+    }
     return data['password'] as String;
+  }
+
+  Future<Map<String, String>> makeRow(
+    String site,
+    String nick,
+    String? password,
+  ) async {
+    final row = {'site': site, 'nick': nick};
+    if (password != null) {
+      final protected = await _transform(
+        'seal',
+        utf8.encode(
+          jsonEncode({'site': site, 'nick': nick, 'password': password}),
+        ),
+      );
+      row['secret'] = base64Encode(protected);
+    }
+    return row;
+  }
+
+  Future<void> replace(Map<String, Map<String, String>> next) {
+    final task = _writes.then((_) => _commit(next));
+    _writes = task.catchError((Object _) {});
+    return task;
+  }
+
+  Future<void> _commit(Map<String, Map<String, String>> next) async {
+    for (final e in next.entries) {
+      if (stationSite(e.key).origin != e.key || e.value['site'] != e.key) {
+        throw const FormatException();
+      }
+    }
+    final f = await _file();
+    final tmp = File('${f.path}.tmp');
+    await tmp.writeAsString(jsonEncode(next.values.toList()), flush: true);
+    await tmp.rename(f.path);
+    items
+      ..clear()
+      ..addAll(next);
+    error = null;
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> _writes = Future.value();
@@ -113,30 +160,13 @@ class Bookmarks extends ChangeNotifier {
     bool remove = false,
   }) async {
     try {
-      final row = {'site': site, 'nick': nick ?? ''};
-      if (password != null) {
-        final protected = await _transform(
-          'seal',
-          Uint8List.fromList(
-            utf8.encode(jsonEncode({'site': site, 'password': password})),
-          ),
-        );
-        row['secret'] = base64Encode(protected);
-      }
       final next = {...items};
       if (remove) {
         next.remove(site);
       } else {
-        next[site] = row;
+        next[site] = await makeRow(site, nick ?? '', password);
       }
-      final f = await _file();
-      final tmp = File('${f.path}.tmp');
-      await tmp.writeAsString(jsonEncode(next.values.toList()), flush: true);
-      await tmp.rename(f.path);
-      items
-        ..clear()
-        ..addAll(next);
-      error = null;
+      await _commit(next);
     } catch (_) {
       error = '本机收藏更新失败，请检查系统凭据和存储权限。';
     }
@@ -248,6 +278,7 @@ class _StationFormState extends State<StationForm> {
           if (fields.mode == 'recover') fields.code,
           if (fields.mode != 'guest') fields.personal,
           if (fields.mode == 'recover') fields.repeat else fields.admin,
+          if (fields.mode != 'recover') fields.otp,
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -264,6 +295,8 @@ class _StationFormState extends State<StationForm> {
                     ? '恢复码或管理员临时码'
                     : field == fields.repeat
                     ? '确认新密码'
+                    : field == fields.otp
+                    ? '管理员动态码（仅开启验证时）'
                     : '管理员密钥（可选）',
               ),
               obscureText: true,
@@ -865,6 +898,26 @@ Future<void> receiveAttachment(
 ) async {
   if (s.ended || !context.mounted) return;
   if (mime == null) {
+    if (riskyContainer(name)) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('保存外部文件？'),
+          content: Text('$name\n\n压缩包、文档和插件可能包含不安全内容。请核对发送者和来源后再打开。'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('仅保存'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || s.ended) return;
+    }
     await saveAttachment(s, name, data);
     return;
   }

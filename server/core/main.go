@@ -3,10 +3,12 @@ package main
 import (
 	"encoding/json"
 	"flag"
+	"fmt"
 	"log"
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -29,16 +31,62 @@ func main() {
 	backup := flag.String("backup", "", "offline station backup to a new private ZIP")
 	restore := flag.String("restore", "", "restore a private ZIP to a new -station-dir")
 	verify := flag.String("verify-backup", "", "verify a backup in isolation")
+	createMaster := flag.String("init-master", "", "create a new protected 32-byte master key file")
+	createOTP := flag.String("init-admin-totp", "", "create a new administrator authenticator secret file")
+	protect := flag.Bool("protect-secrets", false, "offline: seal existing station credentials using VOX_MASTER_FILE")
+	enc := flag.String("encrypt-file", "", "encrypt backup with age")
+	dec := flag.String("decrypt-file", "", "decrypt age backup (without -out: verify only)")
+	out := flag.String("out", "", "new output file")
+	passFile := flag.String("backup-pass-file", "", "private file containing the backup passphrase")
 	flag.Parse()
+	var cliErr error
+	switch {
+	case *createMaster != "":
+		cliErr = initPrivate(*createMaster, false)
+	case *createOTP != "":
+		cliErr = initPrivate(*createOTP, true)
+	case *protect:
+		host := ""
+		flag.Visit(func(f *flag.Flag) {
+			if f.Name == "host-key-file" {
+				host = *keyFile
+			}
+		})
+		cliErr = protectSecrets(*stationDir, host)
+	case *enc != "" && *dec == "":
+		cliErr = transformFile(*enc, *out, *passFile, false)
+	case *dec != "" && *enc == "":
+		cliErr = transformFile(*dec, *out, *passFile, true)
+	case *enc != "" || *dec != "" || (*passFile != "" && *backup == "" && *restore == "" && *verify == "") || *out != "":
+		cliErr = fmt.Errorf("choose -encrypt-file or -decrypt-file, -backup-pass-file and -out")
+	}
+	if cliErr != nil {
+		log.Fatal(cliErr)
+	}
+	if *createMaster != "" || *createOTP != "" || *protect || *enc != "" || *dec != "" {
+		return
+	}
 	if *backup != "" || *restore != "" || *verify != "" {
 		var err error
 		switch {
 		case *backup != "" && *restore == "" && *verify == "":
-			err = backupStation(*stationDir, *backup)
+			if *passFile != "" {
+				err = secureSnapshot(*stationDir, *backup, "", *passFile)
+			} else {
+				err = backupStation(*stationDir, *backup)
+			}
 		case *restore != "" && *stationDir != "" && *backup == "" && *verify == "":
-			err = restoreStation(*restore, *stationDir)
+			if *passFile != "" {
+				err = secureSnapshot(*stationDir, "", *restore, *passFile)
+			} else {
+				err = restoreStation(*restore, *stationDir)
+			}
 		case *verify != "" && *restore == "" && *backup == "":
-			err = restoreStation(*verify, "")
+			if *passFile != "" {
+				err = secureSnapshot("", "", *verify, *passFile)
+			} else {
+				err = restoreStation(*verify, "")
+			}
 		default:
 			log.Fatal("choose backup, verify-backup, or restore with a new station-dir")
 		}
@@ -104,6 +152,11 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
+		if err := node.loadOTP(os.Getenv("VOX_ADMIN_TOTP_FILE")); err != nil {
+			log.Fatal(err)
+		}
+		node.webVersion = webVersion(*web)
+		node.loadEvents()
 		if err := h.configure(node); err != nil {
 			log.Fatal(err)
 		}
@@ -113,6 +166,9 @@ func main() {
 				node.Lock()
 				node.sampleTraffic(time.Now())
 				node.expireParts()
+				if tick%5 == 0 {
+					node.flushEvents(time.Now())
+				}
 				if !node.flushRead() && tick%30 == 0 {
 					log.Print("Unable to save station read positions")
 				}
@@ -166,8 +222,10 @@ func main() {
 			files.ServeHTTP(w, r)
 		}))
 	}
+	policy := webPolicy(*web)
 	server := &http.Server{Addr: *listen, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Security-Policy", policy)
 			w.Header().Set("Referrer-Policy", "no-referrer")
 			w.Header().Set("X-Content-Type-Options", "nosniff")
 			w.Header().Set("Permissions-Policy", "camera=(), microphone=(self)")
