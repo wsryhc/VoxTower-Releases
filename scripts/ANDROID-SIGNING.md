@@ -1,4 +1,4 @@
-# Android 签名维护 · V38
+# Android 签名维护 · V39
 
 ## 先保住升级能力
 
@@ -37,4 +37,4 @@ try {
 
 ## 正常构建
 
-在原发布电脑上运行 `.\scripts\Build-Android.ps1 -Preview`，核对 dist/V38-test 下四个 APK。只用于开发时运行 `.\scripts\Build-Android.ps1 -Development`，输出至独立的 android-development 目录。开发包不能替代已分发的正式包。轮换选项详见 [Android apksigner](https://developer.android.com/tools/apksigner)。
+在原发布电脑上运行 `.\scripts\Build-Android.ps1 -Preview`，核对 dist/V39-test 下四个 APK。只用于开发时运行 `.\scripts\Build-Android.ps1 -Development`，输出至独立的 android-development 目录。开发包不能替代已分发的正式包。轮换选项详见 [Android apksigner](https://developer.android.com/tools/apksigner)。

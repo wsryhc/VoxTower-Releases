@@ -14,25 +14,22 @@ VoiceFilter noise;
 std::array<VoiceLevel,32> meters;
 class AudioProcessor final : public libwebrtc::RTCAudioProcessing::CustomProcessing {
  public:
-  explicit AudioProcessor(bool capture) : stage(capture), input(capture) {}
   void Initialize(int, int) override {}
   void Reset(int) override {}
   void Release() override {}
   void Process(int, int frames, int size, float* data) override {
     // The plugin supplies channel 0 only, sized in float samples.
-    if (input) noise.Process(data, frames < size ? frames : size);
-    stage.Process(data, frames < size ? frames : size,
-                  !VoiceLevel::hidden.load(std::memory_order_relaxed));
-    if (input) board::Mix(data, frames < size ? frames : size);
+    const int samples = frames < size ? frames : size;
+    noise.Process(data, samples);
+    stage.Process(data, samples, !VoiceLevel::hidden.load(std::memory_order_relaxed));
+    board::Mix(data, samples);
   }
-  GainStage stage;
-  bool input;
+  GainStage stage{true};
 };
 
 // The WebRTC plugin owns its audio engine for the process lifetime.
 // Its custom processing callbacks are borrowed, not owned.
-AudioProcessor capture(true);
-AudioProcessor render(false);
+AudioProcessor capture;
 }  // namespace
 
 extern "C" __declspec(dllexport) int32_t VoxReadEnergy(int32_t slot) {
@@ -48,7 +45,7 @@ extern "C" __declspec(dllexport) void VoxWindowHidden(bool hidden) {
   VoiceLevel::hidden.store(hidden, std::memory_order_relaxed);
   if (hidden) {
     capture.stage.Read();
-    render.stage.Read();
+    VoiceLevel::ReadReceivePeak();
     for (auto& meter : meters) meter.Read();
   }
 }
@@ -86,6 +83,30 @@ extern "C" __declspec(dllexport) void VoxRegisterAudio(flutter::BinaryMessenger*
       if (!bytes || bytes->empty() || bytes->size() > 1440000 || bytes->size()%2)
         return result->Error("pcm");
       board::Play(*bytes);
+      return result->Success();
+    }
+    if (name == "receiverGain") {
+      const auto* args = std::get_if<EncodableList>(call.arguments());
+      if (!args || args->size() != 2) return result->Error("args");
+      const auto* id = std::get_if<std::string>(&args->at(0));
+      const auto* gain = std::get_if<double>(&args->at(1));
+      if (!id || !gain || !(*gain >= 0 && *gain <= 3)) return result->Error("range");
+      auto* plugin = FlutterWebRTCPluginSharedInstance();
+      auto* pc = plugin ? plugin->PeerConnectionForId(*id) : nullptr;
+      if (!pc) return result->Error("connection");
+      bool found = false, ok = true;
+      auto receivers = pc->receivers();
+      for (const auto& receiver : receivers.std_vector()) {
+        auto track = receiver->track();
+        if (!track.get() || track->kind().std_string() != "audio") continue;
+        found = true;
+        // Stop playback at the receiver, before any device-specific stereo mix.
+        auto* audio = static_cast<libwebrtc::RTCAudioTrack*>(track.get());
+        const bool enabled = *gain > 0;
+        if (audio->enabled() != enabled && !audio->set_enabled(enabled)) ok = false;
+        audio->SetVolume(*gain);
+      }
+      if (!found || !ok) return result->Error("receiver");
       return result->Success();
     }
     if (call.method_name()=="reclaimIdleMemory") {
@@ -178,11 +199,11 @@ extern "C" __declspec(dllexport) void VoxRegisterAudio(flutter::BinaryMessenger*
         auto processing = plugin->audio_processing();
         if (!processing.get()) return result->Error("unavailable");
         processing->SetCapturePostProcessing(&capture);
-        processing->SetRenderPreProcessing(&render);
+        // Never register a channel-0-only processor on stereo playback.
+        // Receive meters observe the decoded tracks without touching playout.
         installed = true;
       }
       capture.stage.Set(*input);
-      render.stage.Set(*output);
       result->Success();
     } else if (call.method_name() == "defaultOutput") {
       result->Success(EncodableValue(vox::DefaultOutput()));
@@ -192,7 +213,7 @@ extern "C" __declspec(dllexport) void VoxRegisterAudio(flutter::BinaryMessenger*
       result->Success(EncodableValue(vox::CheckOutput(*id)));
     } else if (call.method_name() == "levels") {
       result->Success(EncodableValue(EncodableList{
-          EncodableValue(capture.stage.Read()), EncodableValue(render.stage.Read())}));
+          EncodableValue(capture.stage.Read()), EncodableValue(VoiceLevel::ReadReceivePeak())}));
     } else {
       result->NotImplemented();
     }

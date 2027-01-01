@@ -856,6 +856,11 @@ class Station {
             }
           }
           if (closing.isNotEmpty) await Future.wait(closing);
+          if (sources.isNotEmpty &&
+              _s.beforeVoice != null &&
+              !await _s.beforeVoice!()) {
+            return;
+          }
           for (final id in sources.keys) {
             if (_s.ended || socket != _socket) return;
             if (_s.peers.containsKey(id)) continue;

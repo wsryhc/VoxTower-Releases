@@ -8,6 +8,12 @@
 // Read only. Do not unmute the OS, modify other apps or change global defaults.
 namespace vox {
 using Microsoft::WRL::ComPtr;
+// Inspect only stereo pairs. Do not infer left/right from a multichannel layout.
+inline const char* SilentSide(float left, float right) {
+  if (left <= 0.0001f && right > 0.0001f) return "left";
+  if (right <= 0.0001f && left > 0.0001f) return "right";
+  return nullptr;
+}
 inline std::string EndpointId(IMMDevice* device) {
   LPWSTR id = nullptr;
   if (FAILED(device->GetId(&id))) return {};
@@ -70,6 +76,20 @@ inline std::string CheckOutput(const std::string& selected) {
       const auto id = EndpointId(device.Get());
       if (!selected.empty() && selected.front() == '{' && !id.empty() &&
           _stricmp(selected.c_str(), id.c_str()) != 0) return "mismatch";
+      UINT32 channels = 0;
+      float left = 0, right = 0;
+      ComPtr<IChannelAudioVolume> balance;
+      if (SUCCEEDED(session.As(&balance)) &&
+          SUCCEEDED(balance->GetChannelCount(&channels)) && channels == 2 &&
+          SUCCEEDED(balance->GetChannelVolume(0, &left)) &&
+          SUCCEEDED(balance->GetChannelVolume(1, &right))) {
+        if (auto side = SilentSide(left, right)) return std::string("app-") + side;
+      }
+      if (endpoint && SUCCEEDED(endpoint->GetChannelCount(&channels)) && channels == 2 &&
+          SUCCEEDED(endpoint->GetChannelVolumeLevelScalar(0, &left)) &&
+          SUCCEEDED(endpoint->GetChannelVolumeLevelScalar(1, &right))) {
+        if (auto side = SilentSide(left, right)) return std::string("device-") + side;
+      }
       return "playing";
     }
   }

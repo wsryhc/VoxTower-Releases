@@ -85,6 +85,7 @@ class Session {
   final activity = PresenceLog();
   // Each session has one owner, either the Flutter room or the browser page.
   void Function()? onChanged;
+  Future<bool> Function()? beforeVoice;
   Session(
     this.site,
     this.name, {
@@ -640,6 +641,8 @@ class Session {
         try {
           await _serializeMedia(() async {
             if (!ended && peers[id] == link) {
+              if (beforeVoice != null && !await beforeVoice!()) return;
+              if (ended || peers[id] != link) return;
               await link.open(_processed ?? _mic, _stun, type == 'offerTo');
             }
           });

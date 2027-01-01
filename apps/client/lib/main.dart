@@ -19,7 +19,8 @@ import 'updates.dart';
 import 'local_profile.dart';
 import 'output_route.dart';
 import 'station_widgets.dart';
-import 'package:flutter_webrtc/flutter_webrtc.dart' show navigator;
+import 'package:flutter_webrtc/flutter_webrtc.dart'
+    show navigator, MediaDeviceInfo;
 
 const mint = Color(0xffaca2ff);
 const panel = Color(0xff12131e);
@@ -552,7 +553,9 @@ class _LobbyState extends State<Lobby> {
       profile = o.profile ?? profile;
       microphone = o.microphone;
     });
-    if (o.input.isNotEmpty || o.output.isNotEmpty) await refreshInputs();
+    if (canHost && (o.input.isNotEmpty || o.output.isNotEmpty)) {
+      await refreshInputs();
+    }
   }
 
   bool microphone = true;
@@ -595,7 +598,9 @@ class _LobbyState extends State<Lobby> {
     if (loading || !mounted) return;
     setState(() => loading = true);
     try {
-      final devices = await navigator.mediaDevices.enumerateDevices();
+      final devices = output.directCall
+          ? <MediaDeviceInfo>[]
+          : await navigator.mediaDevices.enumerateDevices();
       if (!mounted) return;
       final o = voice.options;
       output.choice = o.output;
@@ -606,7 +611,7 @@ class _LobbyState extends State<Lobby> {
           if (d.kind == 'audioinput' && d.deviceId.isNotEmpty)
             d.deviceId: d.label.isEmpty ? '未命名麦克风' : d.label,
       };
-      inputWarning = inputs.isEmpty ? '未检测到设备，请检查麦克风后刷新。' : null;
+      inputWarning = canHost && inputs.isEmpty ? '未检测到设备，请检查麦克风后刷新。' : null;
       input = inputs.containsKey(o.input) ? o.input : '';
       if (o.input.isNotEmpty && input.isEmpty) {
         inputWarning = '原麦克风不可用，当前使用自动选择。';
@@ -720,7 +725,12 @@ class _LobbyState extends State<Lobby> {
       setState(() => starting = true);
       await voiceReady;
       if (!mounted || token != selection || checking || output.busy) return;
-      if (voice.options.input.isNotEmpty || voice.options.output.isNotEmpty) {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        await output.initializeAndroid(voice.options.androidRoute);
+        if (!mounted || token != selection) return;
+      }
+      if (!output.mediaRoute &&
+          (voice.options.input.isNotEmpty || voice.options.output.isNotEmpty)) {
         await refreshInputs();
         if (!mounted || token != selection) return;
       }
@@ -1196,6 +1206,11 @@ class _LobbyState extends State<Lobby> {
             subtitle: Text(microphone ? '入房时保持静音' : '仅收听，不申请录音权限'),
           ),
           if (!canHost && microphone) ProfilePicker(profile, chooseProfile),
+          if (defaultTargetPlatform == TargetPlatform.android)
+            AndroidRoutePicker(output, voice.options.androidRoute, (v) {
+              setState(() => voice.options.androidRoute = v);
+              unawaited(saveVoice());
+            }),
           if (canHost) OutputPicker(output),
           if (canHost && microphone) ...[
             Row(

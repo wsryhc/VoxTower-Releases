@@ -34,7 +34,13 @@ class PortableProfile {
   void applyTo(CallOptions target) {
     final all = jsonDecode(target.encode()) as Map<String, dynamic>;
     target.read(
-      jsonEncode({...all, ...options, 'autoConnect': false, 'lastStation': ''}),
+      jsonEncode({
+        ...all,
+        ...options,
+        if (options.containsKey('gate')) 'gateManual': true,
+        'autoConnect': false,
+        'lastStation': '',
+      }),
     );
   }
 
@@ -52,7 +58,10 @@ class PortableProfile {
       throw const FormatException();
     }
     final settings = Map<String, dynamic>.from(doc['settings']);
-    final safe = preferences(CallOptions()..read(jsonEncode(settings)));
+    // Portable profiles store concrete settings, including an explicit false.
+    final safe = preferences(
+      CallOptions()..read(jsonEncode({...settings, 'gateManual': true})),
+    );
     if (safe.length != settings.length ||
         !safe.keys.every(
           (k) => settings.containsKey(k) && safe[k] == settings[k],

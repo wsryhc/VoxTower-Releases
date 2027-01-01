@@ -74,8 +74,13 @@ class WebRoom {
       draft = field('draft');
 
   void pushMode(bool value) {
-    current?.setPushMode(value);
+    final session = current;
+    final previousGate = options.gate;
     options.push = value;
+    session?.setPushMode(value);
+    if (session != null && previousGate != options.gate) {
+      capture.followMode(session);
+    }
     saveOptions();
   }
 

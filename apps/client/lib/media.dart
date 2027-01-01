@@ -182,18 +182,44 @@ class PeerLink {
   }
 
   double? _lastEnergy, _lastTime;
+  // Native playout can start before the first stable decoded frames. Hold the
+  // new receiver briefly, then fade once. Never buffer packets or delay speech
+  // on subsequent push-to-talk activations.
+  static const _native = !bool.fromEnvironment('dart.library.js_interop');
+  int _gainGeneration = 0;
+  double _openingGain = _native ? 0 : 1;
   Future<void> _restoreGain(RTCPeerConnection pc) async {
-    if (!_listening || volume == 100) return;
+    if (!_listening || (!_native && volume == 100)) return;
+    final generation = ++_gainGeneration;
     try {
+      if (_openingGain < 1) {
+        for (final step in [0.2, 0.5, 0.8, 1.0]) {
+          await Future<void>.delayed(
+            Duration(milliseconds: step == 0.2 ? 80 : 20),
+          );
+          if (_closed || !connected || generation != _gainGeneration) return;
+          _openingGain = step;
+          await adjustPeer(pc, volume / 100 * step);
+        }
+        return;
+      }
       await adjustPeer(pc, volume / 100);
     } catch (_) {
-      if (!_closed && connected) onGainError?.call();
+      if (_closed || !connected || generation != _gainGeneration) return;
+      _openingGain = 1;
+      try {
+        await adjustPeer(pc, volume / 100);
+      } catch (_) {
+        if (!_closed && connected) onGainError?.call();
+      }
     }
   }
 
   Future<bool> setVolume(int value) async {
     final pc = _pc;
     if (_closed || pc == null || !connected) return false;
+    ++_gainGeneration;
+    _openingGain = 1;
     try {
       await adjustPeer(pc, value.clamp(0, 100) / 100);
       if (_closed) return false;
@@ -207,7 +233,7 @@ class PeerLink {
   }
 
   void _listen(RTCPeerConnection pc) {
-    _releaseAudio = attachAudio(pc, () => volume / 100);
+    _releaseAudio = attachAudio(pc, () => volume / 100 * _openingGain);
     _listening = true;
     if (!_hidden) _startMeter(pc);
   }
@@ -528,6 +554,8 @@ class PeerLink {
     _timeout?.cancel();
     _timeout = null;
     _listening = false;
+    _releaseAudio?.call();
+    _releaseAudio = null;
     unawaited(_activityEvents.close());
     onSpeaking = null;
     onGain = null;
@@ -547,13 +575,11 @@ class PeerLink {
       channel?.onMessage = null;
       await channel?.close();
     } catch (_) {}
-    _releaseAudio?.call();
     await _meter.close();
     _pc = null;
     _chat = null;
     _sender = null;
     _earlyIce.clear();
-    _releaseAudio = null;
     if (pc != null) await releasePeerConnection(pc);
   }
 }

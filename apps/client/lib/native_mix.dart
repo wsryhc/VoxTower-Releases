@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' show WebRTC;
 import 'audio_mix.dart';
+import 'desktop_playback.dart';
 
 class NativeMix extends AudioMix {
   static const channel = MethodChannel('voxtower/audio');
@@ -12,6 +14,7 @@ class NativeMix extends AudioMix {
   List<double>? _latest;
   bool _pending = false;
   VoidCallback? onSettings;
+  ValueChanged<bool>? onGateChanged;
   Future<List<double>?> readLevels() => _monitor != null
       ? Future.value(_latest)
       : channel.invokeListMethod<double>('levels');
@@ -53,6 +56,7 @@ class NativeMix extends AudioMix {
     monitor(false);
     speaking.dispose();
     onSettings = null;
+    onGateChanged = null;
   }
 
   final windowHidden = ValueNotifier<bool>(false);
@@ -84,7 +88,12 @@ class NativeMix extends AudioMix {
 
   Future<void> threshold(int db) => channel.invokeMethod<void>('threshold', db);
   Future<void> muteOutput(bool value) async {
-    await channel.invokeMethod<void>('mix', [mic, value ? 0 : volume]);
+    final output = value ? 0 : volume;
+    if (Platform.isWindows) {
+      await desktopPlayback.master(output);
+    } else {
+      await channel.invokeMethod<void>('mix', [mic, output]);
+    }
     deaf = value;
   }
 
@@ -103,8 +112,14 @@ class NativeMix extends AudioMix {
     }
   }
 
-  Future<void> apply() =>
-      channel.invokeMethod<void>('mix', [mic, deaf ? 0 : volume]);
+  Future<void> apply() async {
+    final output = deaf ? 0 : volume;
+    await channel.invokeMethod<void>('mix', [
+      mic,
+      Platform.isWindows ? 100 : output,
+    ]);
+    if (Platform.isWindows) await desktopPlayback.master(output);
+  }
 
   Future<void> reset() async {
     await noise(0);
@@ -301,12 +316,12 @@ class _MixPanelState extends State<MixPanel> with WidgetsBindingObserver {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('语音感应'),
-              subtitle: const Text('开麦后按持续声音自动放行，过滤短促点击'),
+              subtitle: const Text('普通开麦默认开启，过滤短促点击。手动更改后会记住选择。'),
               value: mix.gate,
               onChanged: (v) async {
                 try {
                   await mix.setGate(v);
-                  mix.onSettings?.call();
+                  mix.onGateChanged?.call(v);
                   if (mounted) setState(() {});
                 } catch (_) {
                   if (context.mounted) {

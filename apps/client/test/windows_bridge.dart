@@ -73,7 +73,13 @@ Future<void> main() async {
             );
           }
           if (state == 'inactive') continue;
-          if (state != 'playing' &&
+          if (![
+                'app-left',
+                'app-right',
+                'device-left',
+                'device-right',
+              ].contains(state) &&
+              state != 'playing' &&
               state != 'appMuted' &&
               state != 'deviceMuted') {
             throw StateError('route');
@@ -95,7 +101,15 @@ Future<void> main() async {
               ).writeAsStringSync(' switched=$switched', mode: FileMode.append);
             }
             if (output.choice != alternate ||
-                !['playing', 'appMuted', 'deviceMuted'].contains(switched)) {
+                ![
+                  'playing',
+                  'appMuted',
+                  'deviceMuted',
+                  'app-left',
+                  'app-right',
+                  'device-left',
+                  'device-right',
+                ].contains(switched)) {
               throw StateError('switch');
             }
           }

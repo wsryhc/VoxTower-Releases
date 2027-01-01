@@ -3,7 +3,7 @@ param([switch]$Preview,[switch]$Development)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dest=Join-Path $root 'dist'
-if($Preview){$dest=Join-Path $dest 'V38-test'}
+if($Preview){$dest=Join-Path $dest 'V39-test'}
 if($Development){$dest=Join-Path $dest 'android-development'}
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 Add-Type -AssemblyName System.IO.Compression.FileSystem

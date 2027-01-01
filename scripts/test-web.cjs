@@ -115,7 +115,7 @@ async function main() {
       } else {
         await page.goto(base+'/#invite='+code);
       }
-      assert.equal(await page.innerText('.build'),'Web V38');
+      assert.equal(await page.innerText('.build'),'Web V39');
       assert.equal(await page.isVisible('#probe'), publicTest);
       if (publicTest && nick === '小满') {
         await page.click('#probe');
@@ -243,6 +243,14 @@ async function main() {
           settings.autoGainControl===noise;
       },[echo,noise,enabled]);
     }
+    // Verify the first ordinary call uses the gate, then return to the raw
+    // microphone to inspect its browser capture constraints below.
+    await until(a,()=>document.querySelector('#gate').checked && !document.querySelector('#gate').disabled);
+    await a.uncheck('#gate');
+    await a.waitForSelector('#gate:enabled');
+    const storedGate=await a.evaluate(()=>JSON.parse(localStorage.getItem('voxtower.settings.v1')));
+    assert.equal(storedGate.gate,false);
+    assert.equal(storedGate.gateManual,true);
     await checkInput(a,true,false,true);
     await b.click('[data-tab="1"]');
     await until(b,()=>document.querySelector('#output-device').options.length>=2);

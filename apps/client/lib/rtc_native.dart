@@ -4,6 +4,12 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+// Only the native track exposes its owning peer ID. The public setVolume
+// API on Windows looks up a global track ID, which may collide across peers.
+// ignore: implementation_imports
+import 'package:flutter_webrtc/src/native/media_stream_track_impl.dart'
+    show MediaStreamTrackNative;
+import 'desktop_playback.dart';
 
 export 'package:flutter_webrtc/flutter_webrtc.dart';
 
@@ -19,18 +25,39 @@ Future<RTCSessionDescription> stationOffer(
   'optional': <dynamic>[],
 });
 
+final _listening = <RTCPeerConnection, MediaStreamTrack?>{};
+
+Future<void> _applyTrack(
+  RTCPeerConnection pc,
+  MediaStreamTrack track,
+  double level,
+) async {
+  if (!_listening.containsKey(pc)) return;
+  _listening[pc] = track;
+  if (!desktopHost) return Helper.setVolume(level, track);
+  final id = (track as MediaStreamTrackNative).peerConnectionId;
+  await desktopPlayback.bind(id, level);
+}
+
 // libwebrtc plays incoming tracks through the platform audio device.
 void Function() attachAudio(RTCPeerConnection pc, double Function() gain) {
+  _listening[pc] = null;
   pc.onTrack = (event) async {
-    if (event.track.kind != 'audio' || gain() == 1) return;
+    if (event.track.kind != 'audio') return;
     try {
-      await Helper.setVolume(gain(), event.track);
+      await _applyTrack(pc, event.track, gain());
     } catch (_) {
       /* Retry when the connection is established. */
     }
   };
   return () {
     pc.onTrack = null;
+    final track = _listening.remove(pc);
+    if (track != null && desktopHost) {
+      desktopPlayback.remove(
+        (track as MediaStreamTrackNative).peerConnectionId,
+      );
+    }
   };
 }
 
@@ -46,12 +73,14 @@ Future<void> swapTrack(RTCRtpSender sender, MediaStreamTrack track) =>
     sender.replaceTrack(track);
 
 Future<void> adjustPeer(RTCPeerConnection pc, double level) async {
+  final known = _listening[pc];
+  if (known != null) return _applyTrack(pc, known, level);
   final receivers = await pc.getReceivers();
   final track = receivers
       .map((r) => r.track)
       .whereType<MediaStreamTrack>()
       .firstWhere((t) => t.kind == 'audio');
-  await Helper.setVolume(level, track);
+  await _applyTrack(pc, track, level);
 }
 
 void reportLevel(RTCPeerConnection pc, double level) {}

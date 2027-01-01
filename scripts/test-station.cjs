@@ -419,7 +419,7 @@ async function main(){
   await has(a,'#count','2 / 20');
   await a.click('#open-access');
   await manage(a,'security');
-  await has(a,'#access-fields','核心 V'+(process.env.VOX_EXPECT_CORE || '38'));
+  await has(a,'#access-fields','核心 V'+(process.env.VOX_EXPECT_CORE || '39'));
   const header=await a.request.get(base);
   assert(header.headers()['content-security-policy'].includes("'sha256-"));
   assert(!(await a.textContent('#access-fields')).includes(secret('admin.key')));
@@ -715,6 +715,9 @@ async function main(){
  await a.click('#mixer');
  await a.locator('#mic-gain').fill('225');
  await until(a,()=>!document.querySelector('#mic-gain').disabled && document.querySelector('#gain-label').textContent==='225%');
+ // Force a real manual opt-in before the following switch to push-to-talk.
+ await a.uncheck('#gate');
+ await a.waitForSelector('#gate:enabled');
  await a.check('#gate');
  await a.waitForSelector('#gate:enabled');
  await a.click('[data-tab="1"]');

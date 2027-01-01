@@ -10,6 +10,9 @@ import android.net.Network
 import com.cloudwebrtc.webrtc.FlutterWebRTCPlugin
 import com.cloudwebrtc.webrtc.audio.AudioProcessingAdapter
 import com.cloudwebrtc.webrtc.audio.AudioProcessingController
+import com.cloudwebrtc.webrtc.audio.AudioSwitchManager
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicInteger
@@ -193,6 +196,7 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var pendingPack: android.net.Uri? = null
     private var cue: android.media.MediaPlayer? = null
+    private var callRoute: CallRoute? = null
 
     override fun onNewIntent(intent:android.content.Intent) {
         super.onNewIntent(intent)
@@ -290,6 +294,42 @@ class MainActivity : FlutterActivity() {
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "voxtower/audio")
         channel?.setMethodCallHandler { call, result ->
             when (call.method) {
+                "mediaRoute" -> {
+                    // Inspect connected outputs only. Never connect, pair, force
+                    // speakerphone, or change system volume / other apps' focus.
+                    val mode = call.arguments as? String
+                    val bluetooth = mode == "auto" && getSystemService(AudioManager::class.java)
+                        .getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
+                            when (it.type) {
+                                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                                AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER,
+                                AudioDeviceInfo.TYPE_HEARING_AID -> true
+                                else -> false
+                            }
+                        }
+                    val media = mode == "media" || bluetooth
+                    // A single owner for the lifetime of this WebRTC engine.
+                    // Avoid legacy AudioSwitch toggling speakerphone and SCO
+                    // during every last-peer disposal or channel change.
+                    if (mode == "call" && android.os.Build.VERSION.SDK_INT >= 31) {
+                        callRoute = runCatching {
+                            CallRoute(getSystemService(AudioManager::class.java))
+                                .takeIf { it.choices().containsKey("bluetooth") }
+                        }.getOrNull()
+                    }
+                    AudioSwitchManager.setAudioSessionManagementEnabled(!media && callRoute == null)
+                    result.success(if (media) "media" else if (callRoute != null) "direct" else "call")
+                }
+                "callDevices", "callSelect", "callRelease" -> {
+                    val route = callRoute
+                    if (route == null || android.os.Build.VERSION.SDK_INT < 31) {
+                        result.error("route", "No communication route", null)
+                    } else when (call.method) {
+                        "callDevices" -> result.success(route.choices())
+                        "callSelect" -> route.select(call.arguments as String, result)
+                        else -> { route.release(); result.success(null) }
+                    }
+                }
                 "requestChatAlerts" -> requestChatAlerts(result)
                 "chatAlert" -> {chatAlert(call.arguments == true);result.success(null)}
                 "clearChatAlert" -> {notifications.cancel(chatNotificationId);result.success(null)}
@@ -396,6 +436,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) callRoute?.release()
+        callRoute = null
         stopWatchingNetwork()
         callChannel?.setStreamHandler(null)
         callChannel = null

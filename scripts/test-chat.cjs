@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
-const has=(p,sel,text)=>p.waitForFunction(([s,t])=>[...document.querySelectorAll(s)].some(n=>n.textContent.includes(t)),[sel,text],{timeout:5500});
+const {until}=require('./test-attachments.cjs');
+const has=(p,sel,text)=>until(p,([s,t])=>[...document.querySelectorAll(s)].some(n=>n.textContent.includes(t)),[sel,text],{timeout:5500});
 const send=async(p,body)=>{await p.fill('#draft',body);await p.click('#send')};
 const tool=async(p,label)=>{
  await p.click('#chat-tools');
@@ -48,7 +49,7 @@ module.exports=async(a,b,c,select)=>{
    await c.click('#jump-chat');
    await tool(c,'静音此频道');
    await select(c,'text','综合');
-   await c.waitForFunction(()=>document.querySelector('#draft').value==='保留草稿',null,{timeout:5000});
+   await until(c,()=>document.querySelector('#draft').value==='保留草稿',null,{timeout:5000});
  }
  for(const [p,suffix] of [[a,'wide'],[b,'small']]){
     await p.screenshot({path:'.tools/chat17-'+kind+'-'+suffix+'.png'});

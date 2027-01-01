@@ -12,7 +12,7 @@ import (
 	"unicode/utf8"
 )
 
-const coreBuild = 38
+const coreBuild = 39
 const reserveBytes = 256 << 20
 
 type operations struct {

@@ -22,7 +22,7 @@ for file in "${assets[@]}"; do
     [[ -s $file && -f $file && ! -L $file ]] || { echo "Missing package file: $file" >&2; exit 2; }
 done
 if [[ ${1:-} == --check-package ]]; then
-    grep -q 'Web V38' web/index.html
+    grep -q 'Web V39' web/index.html
     grep -q 'voxtower.js?v=' web/index.html
     echo "Package layout OK"
     exit
@@ -80,10 +80,10 @@ for file in "${changed[@]}"; do publish . "$file"; done
 if ((restart)); then systemctl restart "$service"; fi
 for attempt in {1..12}; do
     sleep 1
-    if healthy && curl -fsS --max-time 3 http://127.0.0.1:18987/ | grep -F 'Web V38' >/dev/null; then
+    if healthy && curl -fsS --max-time 3 http://127.0.0.1:18987/ | grep -F 'Web V39' >/dev/null; then
         if [[ -f $root/backup.sh ]]; then install -m 0700 backup.sh "$root/backup.sh"; fi
         trap - EXIT
-        echo "VoxTower V38 ready. Service restart: $restart"
+        echo "VoxTower V39 ready. Service restart: $restart"
         show_status
         exit 0
     fi

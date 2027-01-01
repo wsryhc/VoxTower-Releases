@@ -70,12 +70,16 @@ class CallOptions {
   bool updateMirror = false;
   bool autoFetch = false;
   bool autoConnect = false, tray = false;
+  String androidRoute = 'auto';
   String lastStation = '';
   List<String> pads = List.filled(4, '');
   int threshold = -46;
   int noise = 0;
   int gain = 100, volume = 100, padVolume = 35;
-  bool gate = false, push = false, microphone = true;
+  bool push = false, microphone = true;
+  bool? _gateChoice;
+  bool get gate => _gateChoice ?? !push;
+  set gate(bool enabled) => _gateChoice = enabled;
   VoiceProfile? profile;
   String input = '', inputLabel = '', output = '', outputLabel = '';
 
@@ -103,13 +107,23 @@ class CallOptions {
     padVolume = bounded('padVolume', 35, 100);
     adaptive = m['adaptive'] == true;
     autoConnect = m['autoConnect'] == true;
+    androidRoute = switch (m['androidRoute']) {
+      'media' => 'media',
+      'call' => 'call',
+      _ => 'auto',
+    };
     tray = m['tray'] == true;
     lastStation = text('lastStation');
     githubUpdates = m['githubUpdates'] == true;
     updateMirror = m['updateMirror'] == true;
     autoFetch = githubUpdates && m['autoFetch'] == true;
     pads = List.generate(4, (i) => text('pad$i'));
-    gate = m['gate'] == true;
+    // V38 wrote false even when the switch was never touched. Keep old
+    // opt-ins and distinguish new manual choices from mode defaults.
+    final manual = m['gateManual'] ?? (m['gate'] == true);
+    _gateChoice = manual == true && m['gate'] is bool
+        ? m['gate'] as bool
+        : null;
     push = m['push'] == true;
     microphone = m['microphone'] != false;
     profile = VoiceProfile.values
@@ -149,6 +163,7 @@ class CallOptions {
     'githubUpdates': githubUpdates,
     'updateMirror': updateMirror,
     'autoConnect': autoConnect,
+    'androidRoute': androidRoute,
     'lastStation': lastStation,
     'tray': tray,
     'autoFetch': autoFetch,
@@ -157,6 +172,7 @@ class CallOptions {
     'volume': volume,
     'padVolume': padVolume,
     'gate': gate,
+    'gateManual': _gateChoice != null,
     'push': push,
     'microphone': microphone,
     'profile': profile?.name,

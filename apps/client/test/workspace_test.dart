@@ -1,9 +1,11 @@
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voxtower/session.dart';
 import 'package:voxtower/media.dart';
 import 'package:voxtower/native_mix.dart';
+import 'package:voxtower/desktop_playback.dart';
 import 'package:voxtower/voice_store.dart';
 import 'package:voxtower/main.dart' show live;
 import 'package:voxtower/output_route.dart';
@@ -61,8 +63,10 @@ void main() {
       const rtc = MethodChannel('FlutterWebRTC.Method');
       messenger.setMockMethodCallHandler(rtc, (c) async => null);
       final changes = <Object?>[];
+      final receivers = <Object?>[];
       messenger.setMockMethodCallHandler(NativeMix.channel, (c) async {
         if (c.method == 'mix') changes.add(c.arguments);
+        if (c.method == 'receiverGain') receivers.add(c.arguments);
         if (c.method == 'levels') return [.08, .01];
         return null;
       });
@@ -87,7 +91,16 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      expect(changes.first, [175, 60]);
+      if (Platform.isWindows) {
+        // Windows render preprocessing is meter-only. The saved 60% master
+        // must reach a newly arrived receiver, even at 100% member volume.
+        expect(changes.first, [175, 100]);
+        await desktopPlayback.bind('guest', 1);
+        desktopPlayback.remove('guest');
+        expect(receivers.last, ['guest', .6]);
+      } else {
+        expect(changes.first, [175, 60]);
+      }
       final rows = find.text('本机（我）');
       expect(rows, findsNWidgets(2));
       s.toggleMic();

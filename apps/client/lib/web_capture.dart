@@ -51,6 +51,15 @@ class WebCapture {
   Timer? timer;
   int value = 100;
   bool changing = false;
+  bool _pendingMode = false;
+
+  void followMode(Session session) {
+    if (changing) {
+      _pendingMode = true;
+    } else if (restored) {
+      unawaited(adjust(session, value, gated: owner.options.gate));
+    }
+  }
 
   late WebRoom owner;
   bool restored = false;
@@ -81,7 +90,11 @@ class WebCapture {
     owner = room;
     gateButton.onchange = ((web.Event _) {
       final s = room.current;
-      if (s != null) unawaited(adjust(s, value, gated: gateButton.checked));
+      if (s != null) {
+        unawaited(
+          adjust(s, value, gated: gateButton.checked, manualGate: true),
+        );
+      }
     }).toJS;
     slider.max = AudioMix.maxMic.toString();
     slider.oninput = ((web.Event e) {
@@ -176,7 +189,13 @@ class WebCapture {
     el('send-text').textContent = peak > .85 ? '接近上限' : AudioMix.reading(peak);
   }
 
-  Future<void> adjust(Session s, int next, {bool? gated, int? noise}) async {
+  Future<void> adjust(
+    Session s,
+    int next, {
+    bool? gated,
+    int? noise,
+    bool manualGate = false,
+  }) async {
     if (noise != null) preferred = noise;
     final mode = preferred;
     final useGate = gated ?? gatedNow;
@@ -240,10 +259,9 @@ class WebCapture {
       applied = mode;
       gatedNow = useGate;
       value = next;
-      if (owner.options.gain != next || owner.options.gate != gatedNow) {
-        owner.options
-          ..gain = next
-          ..gate = gatedNow;
+      if (owner.options.gain != next || manualGate) {
+        owner.options.gain = next;
+        if (manualGate) owner.options.gate = gatedNow;
         owner.saveOptions();
       }
       if (mode == 0) el('noise-status').textContent = '关闭后沿用原声音模式。';
@@ -271,6 +289,10 @@ class WebCapture {
         slider.value = value.toString();
         el('gain-label').textContent = '$value%';
         changing = slider.disabled = false;
+        if (_pendingMode) {
+          _pendingMode = false;
+          followMode(s);
+        }
       }
     }
   }
@@ -289,6 +311,7 @@ class WebCapture {
 
   void close() {
     restored = false;
+    _pendingMode = false;
     indicate(null);
     boardActive = false;
     timer?.cancel();

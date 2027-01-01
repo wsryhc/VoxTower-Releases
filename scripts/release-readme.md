@@ -1,5 +1,12 @@
 # VoxTower 客户端下载
 
+## V39 · 耳机播放与语音感应
+
+- **Windows**　修复部分耳机只能听到右声道、关闭扬声器后仍有声音，以及安装或解压到中文路径后无法启动的问题。若两侧音量仍不一致，可在「设置 → 输出」点击「检查播放状态」。
+- **Android**　新增自动、系统媒体输出和通话三种模式。蓝牙媒体模式下用耳机听、手机说。需要耳机麦克风时选择通话模式，进出语音时其他应用仍可能短暂外放或改变音质。首次进房后切换模式需要完全退出并重新打开应用。
+- **三端语音感应**　普通开麦默认启用语音感应，按住说话默认关闭感应。进房仍然静音。旧版没有记录是否手动关闭过感应，升级后如需保持关闭，请在「设置 → 输入」关一次。此后切换频道和发言模式都会保留手动选择。
+- **进房杂音**　Windows 和 Android 在新语音连接建立时短暂淡入，按住说话时不会反复触发。
+
 ## V38 · 客户端安全与备份
 
 **换设备前**，退出通话，在 Windows 或 Android 首页打开「启动设置与检查更新 → 安全与备份」。网页从首页进入「安全与备份」。输入独立口令并重复一次，导出 `.vtbackup`。口令至少 12 个字符、最多 256 字节，忘记后无法找回。请把口令和文件分开保管。备份由客户端本地加密，文件上限 2 MiB。
@@ -21,11 +28,11 @@
 
 ### V36 外观与提示音
 
-![VoxTower 星波夜空主题和星屑图标，模拟会话](https://raw.githubusercontent.com/wsryhc/VoxTower-Releases/v38/docs/images/starwave.webp)
+![VoxTower 星波夜空主题和星屑图标，模拟会话](https://raw.githubusercontent.com/wsryhc/VoxTower-Releases/v39/docs/images/starwave.webp)
 
 - **三端外观**　首页点调色板或「外观」即可选本地图片，也可只换配色。支持背景定位、暗色遮罩、模糊、面板和消息气泡透明度。设置只在本地保存。
 - **Windows 与 Android**　支持横竖屏双图主题、49 个可替换图标位置和成员进出提示。安装前可预览主题和图标。个人背景优先，想看完整主题可选「使用插件原样」并保存。
-- **体验示例**　下载 [插件示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Plugin-Examples.zip)，解压后在「插件 → 从文件安装」分别选择 `starwave.voxpack` 和 `star-icons.voxpack`。试用过旧图标包的用户请再次导入，确认替换。可选的 `arrival.voxpack` 会替换当前提示音包。
+- **体验示例**　下载 [插件示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/download/v39/VoxTower-Plugin-Examples.zip)，解压后在「插件 → 从文件安装」分别选择 `starwave.voxpack` 和 `star-icons.voxpack`。试用过旧图标包的用户请再次导入，确认替换。可选的 `arrival.voxpack` 会替换当前提示音包。
 - **网页用户**　在首页「外观」或「设置 → 外观」中选择图片。示例 ZIP 的 wallpapers 目录提供横竖屏原图。浏览器不安装主题和图标包。
 - **站点升级**　使用同版完整部署包。Linux 标准安装在解压目录运行 `sudo bash update.sh`。升级前另存数据和配置，重启会中断通话。备份口令和启用的主密钥请单独保存。
 

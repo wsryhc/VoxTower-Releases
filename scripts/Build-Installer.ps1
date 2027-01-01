@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (!$Compiler) { $Compiler = (Get-Command ISCC.exe -ErrorAction Stop).Source }
 $outDir = Join-Path $root 'dist'
-if($Preview){$outDir = Join-Path $outDir 'V38-test'}
+if($Preview){$outDir = Join-Path $outDir 'V39-test'}
 $zip = Join-Path $outDir 'VoxTower-Windows.zip'
 $version = (Select-String -LiteralPath "$root\apps\client\pubspec.yaml" -Pattern '^version:\s+(\d+\.\d+\.\d+)\+').Matches.Groups[1].Value
 if (!$version) { throw 'Missing app version' }

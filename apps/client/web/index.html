@@ -469,7 +469,7 @@
       <button type="button" class="secondary" id="safety-open">安全与备份</button><h3>服务器收藏</h3>
       <div id="favorites"></div>
       <small id="book-error" role="alert" hidden></small>
-      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V38</small></div></div>
+      <div class="identity row"><span class="avatar">V</span><div>本机用户<small>未连接　·　Web V39</small></div></div>
     </aside>
     <div class="chat">
       <header class="row"><button id="menu" class="mobile secondary" aria-label="服务器与收藏">☰</button><h2>聊天</h2><button class="secondary" id="looks-home">外观</button><small>●　未连接</small></header>
@@ -510,7 +510,7 @@
   </section>
   <div id="lobby" hidden>
     <section class="card" role="dialog" aria-modal="true" aria-labelledby="entry-title">
-      <div class="row"><h2 id="entry-title">加入临时房</h2><span class="build">Web V38</span><button id="dismiss" aria-label="关闭">×</button></div>
+      <div class="row"><h2 id="entry-title">加入临时房</h2><span class="build">Web V39</span><button id="dismiss" aria-label="关闭">×</button></div>
       <div id="kinds"><button type="button" id="temporary" aria-pressed="true">加入临时房</button><button type="button" id="permanent" aria-pressed="false">常驻服务器</button></div>
       <form id="entry" autocomplete="off">
         <label class="field">你的昵称<input id="nick" placeholder="输入昵称" maxlength="48" required></label>
@@ -635,7 +635,7 @@
              <div id="mic-controls" hidden>
           <label class="field">本地 AI 降噪<select hidden id="noise-mode"><option value="0">关闭 · 保留原声音模式</option><option value="1">自动 · 按设备性能选择</option><option value="2">开启 · RNNoise</option></select></label>
 <div class="choice-strip" role="group" aria-label="本地 AI 降噪" id="noise-choices"><button type="button" class="secondary" data-value="0" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M12 2v9M6 5a9 9 0 1012 0"/></svg>关闭</button><button type="button" class="secondary" data-value="1" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3ZM19 2v5m-2.5-2.5h5"/></svg>自动</button><button type="button" class="secondary" data-value="2" aria-pressed="false"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="M3 10v4m4-9v14m5-17v20m5-15v10m4-7v4"/></svg>开启</button></div>
-          <small id="noise-status">本机处理，自动模式先测算性能。</small><label class="row switch"><span>语音感应<small>开麦后按持续声音自动放行，过滤短促点击</small></span><input type="checkbox" id="gate"></label>
+          <small id="noise-status">本机处理，自动模式先测算性能。</small><label class="row switch"><span>语音感应<small>普通开麦默认开启，过滤短促点击。手动更改后会记住选择。</small></span><input type="checkbox" id="gate"></label>
           <label class="row">感应门限 <output id="threshold-value">−46 dBFS</output></label>
           <input id="threshold" type="range" min="-60" max="-24" step="1" value="-46">
           <small>向右调更难触发，轻声被截断时向左调。</small>

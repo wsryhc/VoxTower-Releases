@@ -3,7 +3,7 @@ param([switch]$Preview, [switch]$SkipBuild)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $outputDir = Join-Path $root 'dist'
-if ($Preview) { $outputDir = Join-Path $outputDir 'V38-test' }
+if ($Preview) { $outputDir = Join-Path $outputDir 'V39-test' }
 New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
 $binary = "$outputDir\voxtower-core-linux-amd64"
 if (-not $SkipBuild) {
@@ -63,7 +63,7 @@ $win = [ordered]@{
 }
 foreach ($name in 'LICENSE','web/index.html','web/voxtower.js','nginx.conf','README.md'){ $win[$name]=$assets[$name] }
 Write-VoxTowerServerZip $win "$outputDir\VoxTower-Server-Windows-x64.zip"
-$webZip = "$outputDir\VoxTower-Web-V38.zip"
+$webZip = "$outputDir\VoxTower-Web-V39.zip"
 Compress-Archive -LiteralPath $assets['LICENSE'],$assets['web/voxtower.js'],$assets['web/index.html'] -DestinationPath $webZip -Force
 Write-Output "Web bundle: $webZip"
 

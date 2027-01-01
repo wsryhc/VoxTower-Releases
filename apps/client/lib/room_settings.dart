@@ -386,7 +386,20 @@ class _SettingsState extends State<_Settings> {
                               if (tab == 0)
                                 input()
                               else if (tab == 1) ...[
-                                OutputPicker(r.settingsOutput, inRoom: true),
+                                if (defaultTargetPlatform ==
+                                    TargetPlatform.android)
+                                  AndroidRoutePicker(
+                                    r.settingsOutput,
+                                    r.options.androidRoute,
+                                    (v) {
+                                      setState(
+                                        () => r.options.androidRoute = v,
+                                      );
+                                      unawaited(r.saveOptions());
+                                    },
+                                  ),
+                                if (!r.settingsOutput.mediaRoute)
+                                  OutputPicker(r.settingsOutput, inRoom: true),
                                 SwitchListTile(
                                   contentPadding: EdgeInsets.zero,
                                   title: Text(tr('关闭扬声器')),

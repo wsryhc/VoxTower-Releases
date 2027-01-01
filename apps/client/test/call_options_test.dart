@@ -7,6 +7,45 @@ import 'package:voxtower/voice_profile.dart';
 import 'package:voxtower/audio_mix.dart';
 
 void main() {
+  test('ordinary speech defaults to gated, PTT does not lock in a default', () {
+    final options = CallOptions();
+    expect(options.gate, isTrue);
+    options.push = true;
+    expect(options.gate, isFalse);
+    final restored = CallOptions()..read(options.encode());
+    restored.push = false;
+    expect(restored.gate, isTrue);
+    restored.gate = false;
+    restored.volume = 53;
+    restored.push = true;
+    final next = CallOptions()..read(restored.encode());
+    next.push = false;
+    expect(next.gate, isFalse);
+    next.gate = true;
+    next.push = true;
+    expect((CallOptions()..read(next.encode())).gate, isTrue);
+  });
+  test('legacy defaults migrate only once and later manual off persists', () {
+    final legacy = CallOptions()..read('{"gate":false,"push":false}');
+    expect(legacy.gate, isTrue);
+    legacy.gate = false;
+    expect((CallOptions()..read(legacy.encode())).gate, isFalse);
+    expect((CallOptions()..read('{"gate":true,"push":true}')).gate, isTrue);
+  });
+  test(
+    'Android route is automatic on upgrade and remembers an explicit choice',
+    () {
+      expect((CallOptions()..read('{}')).androidRoute, 'auto');
+      expect(
+        (CallOptions()..read('{"androidRoute":"bad"}')).androidRoute,
+        'auto',
+      );
+      for (final mode in ['media', 'call']) {
+        final prefs = CallOptions()..androidRoute = mode;
+        expect((CallOptions()..read(prefs.encode())).androidRoute, mode);
+      }
+    },
+  );
   test('voice preferences survive restart without restoring live mutes', () {
     final prefs = CallOptions()
       ..gain = 0
@@ -32,7 +71,7 @@ void main() {
     final old = CallOptions()..read('{"threshold":-39,"noise":1}');
     expect(
       [old.volume, old.gain, old.gate, old.push, old.noise],
-      [100, 100, false, false, 1],
+      [100, 100, true, false, 1],
     );
     old.read(
       '{"volume":999,"gain":-2,"padVolume":102,"profile":"unknown","input":42}',

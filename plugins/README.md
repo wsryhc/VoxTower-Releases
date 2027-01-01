@@ -2,7 +2,7 @@
 
 用一个 `.voxpack` 文件给小队分享主题、图标、语言、提示音、频道音效或快捷回复。Windows 和 Android 可以直接安装。网页端可以在「外观」里保存个人背景和配色，也能临时导入频道音效，不安装主题和图标包。
 
-> 请先安装 V36 或更新的客户端。V35 只支持旧版配色主题和三种提示音。解压 [V38 示例合集](https://github.com/wsryhc/VoxTower-Releases/releases/download/v38/VoxTower-Plugin-Examples.zip) 后，Windows 和 Android 可分别导入 starwave.voxpack 和 star-icons.voxpack。网页端可以直接选 wallpapers 目录的图片。
+> 请先安装 V36 或更新的客户端。V35 只支持旧版配色主题和三种提示音。解压 [V39 示例合集](https://github.com/wsryhc/VoxTower-Releases/releases/download/v39/VoxTower-Plugin-Examples.zip) 后，Windows 和 Android 可分别导入 starwave.voxpack 和 star-icons.voxpack。网页端可以直接选 wallpapers 目录的图片。
 
 [下载教程与示例 ZIP](https://github.com/wsryhc/VoxTower-Releases/releases/latest/download/VoxTower-Plugin-Examples.zip) · [下载客户端](https://github.com/wsryhc/VoxTower-Releases/releases/latest)
 

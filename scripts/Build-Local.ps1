@@ -3,11 +3,11 @@ param([switch]$Preview, [switch]$Android, [switch]$SkipBuild, [switch]$WebOnly, 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $outputDir = Join-Path $root 'dist'
-if ($Preview) { $outputDir = Join-Path $outputDir 'V38-test' }
+if ($Preview) { $outputDir = Join-Path $outputDir 'V39-test' }
 New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
 $dest = Join-Path $outputDir 'VoxTower-local'
 if ($SideBySide) {
-    $dest = Join-Path $outputDir 'VoxTower-V38'
+    $dest = Join-Path $outputDir 'VoxTower-V39'
 }
 function Assert-ToolSuccess([string]$stage) {
     if ($LASTEXITCODE -ne 0) { throw "$stage failed with exit code $LASTEXITCODE" }
@@ -45,7 +45,7 @@ if (-not $WebOnly) {
     # Flutter writes production and test entry points to the same Release directory.
     $snapshot = Join-Path $client 'windows\x64\runner\Release\data\app.so'
     $data = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($snapshot))
-    if ($data -match 'VOX_(MEMORY_TEST|FILE_TEST|STATION_FIXTURE|BRIDGE_REPORT|OUTPUT_FIXTURE)') {
+    if ($data -match 'VOX_(MEMORY_TEST|FILE_TEST|STATION_FIXTURE|BRIDGE_REPORT|OUTPUT_FIXTURE|PATH_REPORT)') {
         throw 'Windows Release contains a test runner. Rebuild with --target lib/main.dart before packaging.'
     }
     $data = $null

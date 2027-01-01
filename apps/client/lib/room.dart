@@ -109,7 +109,17 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
   void pushMode(bool enabled) {
     s.setPushMode(enabled);
     options.push = enabled;
+    if (mix.available) unawaited(_syncGate());
     unawaited(saveOptions());
+  }
+
+  Future<void> _syncGate() async {
+    try {
+      await mix.setGate(options.gate);
+      if (mounted && !leaving) settingsUpdates.value++;
+    } catch (_) {
+      if (mounted) setState(() => audioNote = '语音感应切换失败，请检查输入设备。');
+    }
   }
 
   Future<void> prepareOptions() async {
@@ -780,6 +790,25 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
     HardwareKeyboard.instance.addHandler(_key);
     s.station?.requestPassword = (name) => askChannelPassword(context, name);
     s.onChanged = _sync;
+    if (widget.output.directCall) {
+      s.beforeVoice = () async {
+        try {
+          return await widget.output.enterVoice();
+        } catch (_) {
+          if (!s.ended && mounted) {
+            final reason = widget.output.warning ?? '通话设备未就绪。';
+            final station = s.station;
+            if (station == null) {
+              s.leave(reason);
+            } else {
+              station.command('voice', channel: '');
+              station.warn(reason);
+            }
+          }
+          return false;
+        }
+      };
+    }
     s.onPoke = showPoke;
     s.onFile = (name, data, mime) =>
         receiveAttachment(context, s, name, data, mime);
@@ -800,8 +829,11 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
     mix.onSettings = () {
       options
         ..gain = mix.mic
-        ..volume = mix.volume
-        ..gate = mix.gate;
+        ..volume = mix.volume;
+      unawaited(saveOptions());
+    };
+    mix.onGateChanged = (enabled) {
+      options.gate = enabled;
       unawaited(saveOptions());
     };
     board
@@ -814,7 +846,7 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
     if (mix.available) {
       try {
         await mix.threshold(options.threshold);
-        if (options.gate) await mix.setGate(true);
+        await mix.setGate(options.gate);
       } catch (_) {
         audioNote = '无法恢复语音感应设置，请重新检查输入设备。';
       }
@@ -867,13 +899,14 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
       mix.noise(s.canSpeak && !s.muted && !s.ended ? options.noise : 0),
     );
     if (!_hidden) settingsUpdates.value++;
-    foreground(
-      !s.ended &&
-              s.phase == Phase.active &&
-              (s.station == null || s.station!.keepingCall)
-          ? (s.listenOnly ? 1 : 2)
-          : 0,
-    );
+    final inVoice =
+        !s.ended &&
+        s.phase == Phase.active &&
+        (s.station == null || s.station!.keepingCall);
+    if (!inVoice && widget.output.directCall) {
+      unawaited(widget.output.exitVoice());
+    }
+    foreground(inVoice ? (s.listenOnly ? 1 : 2) : 0);
     if (s.ended) {
       leaving = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -916,7 +949,9 @@ class _RoomState extends State<RoomScreen> with WidgetsBindingObserver {
     _typing.dispose();
     draft.dispose();
     unawaited(mix.reset());
+    s.beforeVoice = null;
     s.dispose();
+    unawaited(widget.output.exitVoice());
     super.dispose();
   }
 
